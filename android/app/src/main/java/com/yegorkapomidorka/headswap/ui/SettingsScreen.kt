@@ -273,13 +273,8 @@ class SettingsScreen(host: MainActivity) : Screen(host) {
             if (tv.text.toString() != text) tv.text = text
             tv.setTextColor(c.clr(color))
         }
-        val bridgeMode = BridgeMode.effective(aa.bridgeMode, Build.VERSION.SDK_INT)
-        if (bridgeMode == BridgeMode.DESKTOP) {
-            val (act, actColor) = c.desktopActivation()
-            set(SettingsSection.MODE, c.getString(R.string.bm_sum_state, c.getString(R.string.bm_desktop), act), actColor)
-        } else {
-            set(SettingsSection.MODE, c.getString(R.string.bm_aa))
-        }
+        val (act, actColor) = c.desktopActivation()
+        set(SettingsSection.MODE, c.getString(R.string.bm_sum_state, c.getString(R.string.bm_desktop), act), actColor)
 
         val lang = c.getString(LANGS.firstOrNull { it.first == AppLocale.get(c) }?.second ?: R.string.lang_system)
         val theme = c.getString(THEMES.firstOrNull { it.first == AppTheme.get(c) }?.second ?: R.string.theme_system)
