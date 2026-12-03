@@ -115,6 +115,7 @@ jobs:
               "NoCheckTrustManager", "HuApps", "AaVideoSink", "AaPeer",
               "BoxConnector", "BoxHandshake", "BoxNoLinkException",
               "BoxFlasher", "BoxFlashProto", "BoxFw",
+              "UpgradeNotice", "Upgrade30Notice", "Upgrade40Notice", "AaServerHintCard",
           )
           prefix = "Lcom/yegorkapomidorka/headswap/"
           patterns = {name: re.compile(re.escape(prefix.encode()) + rb"(?:[^;\x00\s/]+/)*" + name.encode() + rb"(?:;|\$)") for name in forbidden}
