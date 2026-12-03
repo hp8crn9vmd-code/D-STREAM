@@ -4,7 +4,6 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
@@ -22,8 +21,6 @@ import com.yegorkapomidorka.headswap.dex.DexState
  * Сервис только вызывает build(); пока он работает, тикер раз в секунду обновляет уведомление, если состояние изменилось.
  */
 object HeadswapNotification {
-    private const val AA_PACKAGE = "com.google.android.projection.gearhead"
-    private const val AA_SETTINGS_ACTIVITY = "com.google.android.projection.gearhead.companion.settings.DefaultSettingsActivity"
     private val handler = Handler(Looper.getMainLooper())
     private var ticking = false
     private var lastKey = ""
@@ -87,13 +84,6 @@ object HeadswapNotification {
         val since = HeadswapStatus.connectedSince
         if (st.phase == Phase.CONNECTED && since > 0) b.setUsesChronometer(true).setWhen(since).setShowWhen(true)
         if (st.phase == Phase.RECONNECTING && st.graceLeftS >= 0) b.setProgress(st.graceTotalS.coerceAtLeast(1), st.graceLeftS, false)
-        if (st.phase == Phase.ERROR || (st.phase == Phase.OFF && st.primary != null)) {
-            val open = PendingIntent.getActivity(
-                ctx, 1, Intent().setComponent(ComponentName(AA_PACKAGE, AA_SETTINGS_ACTIVITY)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
-            b.addAction(Notification.Action.Builder(Icon.createWithResource(ctx, R.drawable.ic_open), loc.getString(R.string.action_open_aa), open).build())
-        }
         val stop = PendingIntent.getBroadcast(
             ctx, 2, Intent(ctx, StopReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
