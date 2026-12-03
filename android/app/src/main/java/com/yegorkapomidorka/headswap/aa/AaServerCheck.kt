@@ -305,102 +305,14 @@ class ServerFailures(private val now: () -> Long = { System.nanoTime() / 1_000_0
  * Мост перед подключением ждёт конца идущей пробы.
  */
 object AaServerCheck {
-    @Volatile private var manual: ManualServerCheck? = null
-    @Volatile private var probe: AaSessionProbe? = null
-
-    /** Сколько мост ждёт конец ручной пробы перед подключением. Попытка сама укладывается в ~35 с. */
-    private const val AWAIT_MS = 45_000L
-
-    /** Повторно открытый экран чаще этого сервер не трогает: каждая проба - короткая сессия AA. */
-    private const val AUTO_EVERY_MS = 15_000L
-
-    /** Итог автопробы: true - сессия установилась, false - отказ или зависание, null - не проверяли, сбой или забыли. */
-    @Volatile var autoRunning: Boolean? = null
-        private set
-
-    /** Автопроба сейчас идёт (экран показывает «Проверяю сервер ГУ»). */
-    @Volatile var autoBusy = false
-        private set
-
-    @Volatile private var autoWanted = false
-    @Volatile private var autoAtMs = 0L
-
-    /** Главный экран открыт: проверить сервер, как только можно (autoTick). */
-    fun wantAuto() {
-        autoWanted = true
+    val autoRunning: Boolean? get() = null
+    val autoBusy: Boolean get() = false
+    fun wantAuto() {}
+    fun forgetAuto() {}
+    fun autoTick(ctx: Context) {}
+    fun start(ctx: Context, onDone: (ProbeResult, String?) -> Unit): ManualServerCheck.Refusal? {
+        onDone(ProbeResult.ERROR, "Android Auto retired")
+        return null
     }
-
-    /** Итог устарел (пользователь пошёл включать сервер, начался мост): при следующем открытии проверить заново. */
-    fun forgetAuto() {
-        autoRunning = null
-        autoAtMs = 0L
-    }
-
-    /**
-     * Тик главного экрана (main). Пробует, только если мост не идёт, USB не подключён
-     * и своя сессия моста закрылась не только что (иначе отказ - просто AA ещё не слушает порт).
-     */
-    fun autoTick(ctx: Context) {
-        if (!autoWanted || autoBusy) return
-        if (AaState.serverFailures.inRelistenWindow()) return
-        val now = System.nanoTime() / 1_000_000
-        if (autoAtMs != 0L && now - autoAtMs < AUTO_EVERY_MS) {
-            autoWanted = false
-            return
-        }
-        autoBusy = true
-        val refusal = checker(ctx).start { result, _ ->
-            autoRunning = when (result) {
-                ProbeResult.ALIVE -> true
-                ProbeResult.REFUSED, ProbeResult.HUNG -> false
-                ProbeResult.ERROR -> null       // сервер сразу закрыл и т.п.: не утверждаем ни того, ни другого
-            }
-            autoAtMs = System.nanoTime() / 1_000_000
-            autoBusy = false
-        }
-        if (refusal != null) {
-            autoBusy = false        // мост, USB или ручная проба: попробуем на следующем тике, когда освободится
-            return
-        }
-        autoWanted = false
-    }
-
-    private fun checker(ctx: Context): ManualServerCheck {
-        manual?.let { return it }
-        synchronized(this) {
-            manual?.let { return it }
-            val app = ctx.applicationContext
-            val usb = app.getSystemService(UsbManager::class.java)
-            val p = AaSessionProbe(
-                loadCreds = { AaCreds.load(app, AaPrefs(app).certSet).creds },
-                sd = { VideoMode.DEFAULT.sdOptions(fullAudio = false, carMake = AaPrefs(app).carMake) },
-                log = { line, ui -> AppLog.i(line, ui) },
-            )
-            probe = p
-            val c = ManualServerCheck(
-                probe = p,
-                busy = {
-                    when {
-                        CarLifeState.running -> ManualServerCheck.Refusal.BRIDGE
-                        usb.accessoryList?.isNotEmpty() == true -> ManualServerCheck.Refusal.USB
-                        else -> null
-                    }
-                },
-                log = { AppLog.i(it) },
-            )
-            manual = c
-            return c
-        }
-    }
-
-    /** Кнопка в «Для разработчиков». null = проба пошла, onDone позовётся из рабочей нити (detail - причина при ERROR). */
-    fun start(ctx: Context, onDone: (ProbeResult, String?) -> Unit): ManualServerCheck.Refusal? =
-        checker(ctx).start { result, err -> onDone(result, err ?: if (result == ProbeResult.ERROR) probe?.lastDetail else null) }
-
-    /** AaConnector перед каждым подключением к серверу ГУ (нить коннектора, не main): ручная проба не должна держать сервер. */
-    fun beforeBridgeConnect() {
-        AaShadowNav.awaitStopped()      // выключенная теневая AA может ещё слать ByeBye
-        val c = manual ?: return
-        if (!c.awaitIdle(AWAIT_MS)) AppLog.i("SRVCHECK проба не закончилась за $AWAIT_MS мс, подключаюсь всё равно")
-    }
+    fun beforeBridgeConnect() {}
 }
