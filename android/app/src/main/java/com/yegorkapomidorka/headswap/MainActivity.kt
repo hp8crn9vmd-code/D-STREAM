@@ -17,9 +17,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.Toast
-import com.yegorkapomidorka.headswap.aa.AaCreds
 import com.yegorkapomidorka.headswap.aa.AaPrefs
-import com.yegorkapomidorka.headswap.aa.AaProbe
 import com.yegorkapomidorka.headswap.aa.BridgeMode
 import com.yegorkapomidorka.headswap.dex.DexPrefs
 import com.yegorkapomidorka.headswap.dex.PhoneActivation
@@ -302,8 +300,6 @@ class MainActivity : Activity() {
             }
             AppLog.i("команда из intent: $cmd")
             when (cmd) {
-                "aa_selftest" -> Actions.aaSelftest(this)
-                "aa_probe" -> AaProbe.run(this)                // проба AA-сессии к 127.0.0.1:5277 без CarLife (targetSdk 37)
                 // проба локальной сети для беспровода: маяк UDP 7999, ответчик 8999 (--ei seconds N --es to <ip>)
                 "net_probe" -> NetProbe.run(this, intent.getIntExtra("seconds", 20), intent.getStringExtra("to"))
                 "net_perm" -> requestLocalNetwork()
@@ -319,7 +315,6 @@ class MainActivity : Activity() {
                     AppLog.i("обои: выбор фото не открылся: ${e.javaClass.simpleName}")
                     Toast.makeText(this, R.string.l_wallpaper_failed, Toast.LENGTH_LONG).show()
                 }
-                "open_aa" -> Actions.openAaSettings(this)
                 // автостарт беспровода без Bluetooth машины: то же, что ACL_CONNECTED / ACL_DISCONNECTED выбранной машины
                 "car_auto" -> startForegroundService(Intent(this, BridgeService::class.java).setAction(BridgeService.ACTION_WIFI_B_AUTO))
                 "car_auto_off" -> startForegroundService(Intent(this, BridgeService::class.java).setAction(BridgeService.ACTION_WIFI_B_AUTO_OFF))
@@ -343,18 +338,6 @@ class MainActivity : Activity() {
                 "a11y_notice" -> UpgradeNotice.show(this)      // окно «Отказ от спецвозможностей» принудительно, флаг не трогает
                 "v30_notice" -> Upgrade30Notice.show(this)     // окно «Прямой проброс видео» (3.0) принудительно, флаг не трогает
                 "v40_notice" -> Upgrade40Notice.show(this)     // окно «Свой лаунчер на магнитоле» (4.0) принудительно, флаг не трогает
-                "shadow_nav" -> com.yegorkapomidorka.headswap.aa.AaShadowNav.start(this)   // ПРОБНИК: AA-сессия без видео ради навигации
-                "shadow_nav_video" -> com.yegorkapomidorka.headswap.aa.AaShadowNav.start(this, withVideo = true)
-                "shadow_nav_off" -> com.yegorkapomidorka.headswap.aa.AaShadowNav.stop()
-                "shadow_proj" -> {                             // ПРОБНИК: экран AA в окне навигатора
-                    com.yegorkapomidorka.headswap.aa.AaShadowNav.projection = true
-                    com.yegorkapomidorka.headswap.aa.AaShadowNav.start(this, withVideo = true)
-                    com.yegorkapomidorka.headswap.launcher.EmbedHost.reproject()
-                }
-                "shadow_proj_off" -> {
-                    com.yegorkapomidorka.headswap.aa.AaShadowNav.projection = false
-                    com.yegorkapomidorka.headswap.launcher.EmbedHost.reproject()
-                }
                 "car_host", "car_host_off" -> {                // свой хост Car App для навигатора: вкл (по умолчанию) / окном
                     com.yegorkapomidorka.headswap.carapp.CarAppHost.enabled = cmd == "car_host"
                     com.yegorkapomidorka.headswap.launcher.EmbedHost.reproject()
@@ -367,13 +350,11 @@ class MainActivity : Activity() {
                 "car_night" -> com.yegorkapomidorka.headswap.carapp.CarAppHost.setNight(   // --es v yes|no|app
                     when (intent.getStringExtra("v")) { "yes" -> true; "no" -> false; else -> null })
                 "car_dump" -> com.yegorkapomidorka.headswap.carapp.CarAppHost.dumpTemplates = intent.getBooleanExtra("on", true)
-                "shadow_dump" -> com.yegorkapomidorka.headswap.aa.AaShadowNav.dump()
-                "shadow_tap" -> com.yegorkapomidorka.headswap.aa.AaShadowNav.tap(intent.getIntExtra("x", 0), intent.getIntExtra("y", 0))
                 "theme" -> {                                   // --es mode system|light|medium|dark
                     AppTheme.set(this, intent.getStringExtra("mode") ?: AppTheme.SYSTEM)
                     recreate()
                 }
-                else -> AppLog.i("неизвестная команда '$cmd' (есть aa_selftest, aa_probe, net_probe, net_perm, mic_test, transcode_test, open_aa, car_auto, car_auto_off, a11y_notice, v30_notice, v40_notice)")
+                else -> AppLog.i("неизвестная команда '$cmd' (есть net_probe, net_perm, mic_test, transcode_test, car_auto, car_auto_off, a11y_notice, v30_notice, v40_notice)")
             }
             if (intent.hasExtra("scroll_y")) current()?.scrollTo(intent.getIntExtra("scroll_y", 0))     // отладка: снимки нижней части экрана
             return
