@@ -95,3 +95,11 @@ Baseline: v1.0.0-lab (78db37f2cdbb9418f5a304d0d13d397cbfebeaf3). Preserve GPL-3.
 - Removed box reconnect timers and active ACL dispatch from the production policy. Historical retry algorithms retained in a JVM test fixture with existing regression checks. Production ACL policy returns null for legacy BOX and receiver respects the result.
 - Removed box-only screen actions, state types and rendering branches. A stored BOX preference can only display connection choice; all five link stages and sixteen combinations of device/network/Bluetooth/hotspot flags are tested (80 combinations). Retained original screen model and regression tests in test scope for reference. USB/CarLife protocol and authentication untouched.
 - BOX enum remains a migration marker, not an active transport. Stage 7f validation pending. Remaining retirement work includes review of residual legacy naming/resources and final verification; no main merge or publication.
+
+## Stage 7g — legacy upgrade screens and independent navigation
+
+- Stage 7f source and build passed in run 47163061227. APK audit: 16 DEX files, 21 retired types absent.
+- Removed obsolete 2.6/3.0/4.0 upgrade dialogs, their debug launch routes, three unused preferences, and 15 dedicated string resource files across five locales. Original UI is recoverable from the baseline; pure historical startup decisions and tests remain test-only.
+- New StartupPolicy restricts automatic setup to a fresh normal launch, covered by all 16 input combinations. USB startup and restored/debug launches retain existing setup suppression.
+- Google Maps continues through the independent embedded-display path; AA-only instrument-cluster hints and server prompt removed. Old hint preferences for unsupported apps are ignored rather than reported as active. Other supported navigator hint paths remain unchanged. Historical shadow decision rule remains test-only.
+- Stage 7g build and regression verification pending. Residual historical readiness steps and shared identifiers/resources require review; this is not proof of complete removal or field compatibility. No changes to CarLife authentication or main.
