@@ -73,6 +73,23 @@ jobs:
             openssl x509 -in "$fixture_root/aa/$profile/cert.pem" -noout -subject
           done
           printf 'DSTREAM_TEST_TLS_DIR=%s\n' "$fixture_root" >> "$GITHUB_ENV"
+      - name: Verify independent-only bridge source contract
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("android/app/src/main")
+          bridge = root / "java/com/yegorkapomidorka/headswap/aa/BridgeMode.kt"
+          source = bridge.read_text(encoding="utf-8")
+          match = re.search(r'enum class BridgeMode[^\n]*\{\s*(.*?)\s*;', source, re.S)
+          assert match and match.group(1) == 'DESKTOP("desktop")', "Unexpected bridge modes"
+          for path in root.rglob("*.kt"):
+              assert not re.search(r'\bBridgeMode\s*\.\s*ANDROID_AUTO\b', path.read_text(encoding="utf-8")), str(path)
+          manifest = (root / "AndroidManifest.xml").read_text(encoding="utf-8")
+          assert "com.google.android.projection.gearhead" not in manifest, "Retired package query"
+          print("Independent-only bridge source contract passed")
+          PY
       - name: Build and test
         working-directory: android
         shell: bash
