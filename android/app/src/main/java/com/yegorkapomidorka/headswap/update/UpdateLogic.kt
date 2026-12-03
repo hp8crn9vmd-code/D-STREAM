@@ -2,10 +2,10 @@ package com.yegorkapomidorka.headswap.update
 
 /**
  * Чистая логика обновлений без Android: релизы GitHub, сравнение версий, выбор APK, когда проверять.
- * Релиз: тег vX.Y.Z, файл headswap-X.Y.Z.apk; «последний» определяет сам GitHub (не черновик и не пре-релиз).
+ * Релиз: тег vX.Y.Z, файл d-stream-X.Y.Z.apk; «последний» определяет сам GitHub (не черновик и не пре-релиз).
  */
 object UpdateLogic {
-    const val REPO = "YegorkaPomidorka/headswap"
+    const val REPO = "hp8crn9vmd-code/D-STREAM"
     const val API_LATEST = "https://api.github.com/repos/$REPO/releases/latest"
     /** Запасной путь, если API ответил не 200 (лимит 60 запросов в час на IP): редирект на страницу тега. */
     const val PAGE_LATEST = "https://github.com/$REPO/releases/latest"
@@ -49,9 +49,9 @@ object UpdateLogic {
 
     fun versionFromTag(tag: String): String = tag.trim().removePrefix("v").removePrefix("V")
 
-    /** APK релиза: headswap-<версия>.apk, иначе единственный .apk среди файлов. */
+    /** APK релиза: d-stream-<версия>.apk, иначе единственный .apk среди файлов. */
     fun pickApk(assets: List<Asset>, version: String): Asset? =
-        assets.firstOrNull { it.name.equals("headswap-$version.apk", ignoreCase = true) }
+        assets.firstOrNull { it.name.equals("d-stream-$version.apk", ignoreCase = true) }
             ?: assets.filter { it.name.endsWith(".apk", ignoreCase = true) }.singleOrNull()
 
     /** digest файла релиза GitHub "sha256:<hex>" -> hex в нижнем регистре; другие алгоритмы - null. */
@@ -65,7 +65,7 @@ object UpdateLogic {
     fun tagFromLocation(location: String?): String? =
         location?.substringAfter("/releases/tag/", "")?.substringBefore('?')?.substringBefore('#')?.takeIf { it.isNotBlank() }
 
-    fun assetUrl(tag: String, version: String) = "https://github.com/$REPO/releases/download/$tag/headswap-$version.apk"
+    fun assetUrl(tag: String, version: String) = "https://github.com/$REPO/releases/download/$tag/d-stream-$version.apk"
 
     fun tagPage(tag: String) = "https://github.com/$REPO/releases/tag/$tag"
 
