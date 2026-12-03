@@ -4,7 +4,7 @@
     <string name="dstream_gemini_other_active">خدمة صوتية أخرى نشطة</string>
     <string name="dstream_gemini_not_observed">لم تُرصد خدمة صوتية نشطة</string>
     <string name="dstream_gemini_check_failed">تعذر التحقق من إعدادات المساعد</string>
-    <string name="dstream_gemini_setup_explanation">اختر Gemini مساعدًا افتراضيًا وتحقق من التطبيقات المتصلة به على الهاتف. هذا الفحص لا يثبت إمكانية استقبال أوامر دي ستريم أو إنهاء الجلسة تلقائيًا. فتح Gemini هنا إجراء يدوي للإعداد.</string>
+    <string name="dstream_gemini_setup_explanation">اختر Google مساعدًا رقميًا افتراضيًا، ثم اختر Gemini وفعّل Hey Google وVoice Match من إعداداته. فعّل التطبيقات المتصلة والوصول أثناء قفل الهاتف حسب رغبتك. يتولى Gemini الاستماع وتنفيذ الأوامر المدعومة بنفسه؛ لا يشغّل دي ستريم مستمعًا صوتيًا خاصًا به. عرض نتائج الأوامر تلقائيًا على شاشة السيارة يحتاج إلى اختبار التوافق.</string>
     <string name="dstream_gemini_default_settings">التطبيقات الافتراضية</string>
     <string name="dstream_gemini_open">فتح Gemini</string>
 </resources>
