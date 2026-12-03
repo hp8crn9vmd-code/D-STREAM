@@ -27,7 +27,7 @@ class OnboardingPathTest {
             ),
             q,
         )
-        for (aaOnly in listOf(StepId.AA_DEV, StepId.AA_UNKNOWN, StepId.AUTOSTART)) assertFalse(aaOnly.key, aaOnly in q)
+        for (key in listOf("aa_dev", "aa_unknown", "autostart")) assertFalse(key, q.any { it.key == key })
     }
 
     @Test
@@ -79,7 +79,7 @@ class OnboardingPathTest {
         assertEquals(BridgeMode.DESKTOP, OnboardingPath.modeFor(BridgeMode.ANDROID_AUTO, StepId.ACTIVATE))
         assertEquals(BridgeMode.DESKTOP, OnboardingPath.modeFor(BridgeMode.ANDROID_AUTO, StepId.MODE))
         assertEquals(BridgeMode.DESKTOP, OnboardingPath.modeFor(BridgeMode.ANDROID_AUTO, null))
-        assertEquals(BridgeMode.DESKTOP, OnboardingPath.modeFor(BridgeMode.DESKTOP, StepId.AA_DEV))
+        assertEquals(BridgeMode.DESKTOP, OnboardingPath.modeFor(BridgeMode.DESKTOP, null))
         // и шаг не выпадает, когда он уже выполнен (режим разработчика включён на отладочном телефоне)
         val mode = OnboardingPath.modeFor(BridgeMode.ANDROID_AUTO, StepId.DEVMODE)
         val q = OnboardingPath.queue(mode, true, false, { true }, keep = StepId.DEVMODE)
@@ -100,12 +100,12 @@ class OnboardingPathTest {
         val aa = OnboardingPath.full(BridgeMode.ANDROID_AUTO, true)
         val launcher = OnboardingPath.full(BridgeMode.DESKTOP, true)
         assertEquals(1 to 10, OnboardingPath.progress(aa, StepId.MODE))
-        assertFalse(StepId.AA_DEV in aa)
+        assertFalse(aa.any { it.key == "aa_dev" })
         assertEquals(launcher, aa)
         assertEquals(1 to 10, OnboardingPath.progress(launcher, StepId.MODE))
         assertEquals(4 to 10, OnboardingPath.progress(launcher, StepId.ACTIVATE))
         assertEquals(10 to 10, OnboardingPath.progress(launcher, StepId.CAR))
-        assertEquals(1 to 10, OnboardingPath.progress(launcher, StepId.AA_DEV))      // нет в пути - первый
+        assertEquals(1 to 9, OnboardingPath.progress(OnboardingPath.LAUNCHER, StepId.MODE)) // absent step
     }
 
     @Test
