@@ -27,12 +27,12 @@ object HeadswapNotification {
 
     fun build(ctx: Context, channel: String, notifId: Int): Notification {
         val app = ctx.applicationContext
-        val n = from(app, channel, HeadswapStatus.current(app))
+        val n = desktopFrom(app, channel)
         startTicker(app, channel, notifId)
         return n
     }
 
-    /** Режим Headswap Desktop: статус рабочего стола вместо этапов AA, без действия «Открыть Android Auto». */
+    /** Live independent display and CarLife status. */
     private fun desktopText(): String = DexState.error ?: "${DexState.status} · ${CarLifeState.status}"
 
     private fun desktopFrom(ctx: Context, channel: String): Notification {
@@ -62,53 +62,21 @@ object HeadswapNotification {
         return b.build()
     }
 
-    private fun from(ctx: Context, channel: String, st: HomeState): Notification {
-        if (DexState.desktopSession) return desktopFrom(ctx, channel)
-        val loc = AppLocale.wrap(ctx)       // applicationContext не знает выбранного языка на Android 10-12
-        val b = Notification.Builder(ctx, channel)
-            .setSmallIcon(R.drawable.ic_stat_headswap)
-            .setColor(0xFFF2B33D.toInt())
-            .setContentTitle(st.notifTitle.get(loc))
-            .setContentText(st.notifText.get(loc))
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setCategory(Notification.CATEGORY_SERVICE)
-            .setShowWhen(false)
-            .setContentIntent(
-                PendingIntent.getActivity(
-                    ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                ),
-            )
-        if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
-        val since = HeadswapStatus.connectedSince
-        if (st.phase == Phase.CONNECTED && since > 0) b.setUsesChronometer(true).setWhen(since).setShowWhen(true)
-        if (st.phase == Phase.RECONNECTING && st.graceLeftS >= 0) b.setProgress(st.graceTotalS.coerceAtLeast(1), st.graceLeftS, false)
-        val stop = PendingIntent.getBroadcast(
-            ctx, 2, Intent(ctx, StopReceiver::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        b.addAction(Notification.Action.Builder(Icon.createWithResource(ctx, R.drawable.ic_stop), loc.getString(R.string.action_stop), stop).build())
-        return b.build()
-    }
-
     private fun startTicker(app: Context, channel: String, notifId: Int) {
         if (ticking) return
         ticking = true
         val nm = app.getSystemService(NotificationManager::class.java)
         handler.postDelayed(object : Runnable {
             override fun run() {
-                val st = HeadswapStatus.current(app)       // заодно обновляет переходы состояния
                 if (!CarLifeState.running) {
                     ticking = false
                     lastKey = ""
                     return
                 }
-                val loc = AppLocale.wrap(app)
-                val key = if (DexState.desktopSession) "desktop|${desktopText()}"
-                else "${st.notifTitle.get(loc)}|${st.notifText.get(loc)}|${st.graceLeftS}|${st.phase}"
+                val key = desktopText()
                 if (key != lastKey) {
                     lastKey = key
-                    nm.notify(notifId, from(app, channel, st))
+                    nm.notify(notifId, desktopFrom(app, channel))
                 }
                 handler.postDelayed(this, 1000)
             }
