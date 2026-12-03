@@ -164,7 +164,7 @@ internal object EmbedHost {
         if (nav.handle != handle || nav.wantKey != key || nav.launchedKey != key ||
             nav.leaseDisplay != parent || nav.status != EmbedStatus.READY ||
             nav.lastState != TaskCheck.TOP || nav.carHost || DexState.displayId != parent) return null
-        return VoiceNavigation.Target(parent, nav.leaseDisplay, child, true, true).takeIf { it.eligible() }
+        return VoiceNavigation.Target(parent, nav.leaseDisplay, child, handle, true, true).takeIf { it.eligible() }
     }
 
     // --- вызовы с главного потока ---
