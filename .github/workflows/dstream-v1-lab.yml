@@ -1,0 +1,61 @@
+name: D-STREAM 1.0.0 laboratory build
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/dstream-v1-lab.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install required SDK
+        run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
+      - name: Build and test
+        working-directory: android
+        run: bash ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest
+      - name: Verify package, version and APK signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/d-stream-1.0.0-debug.apk
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          "$tools/aapt" dump badging dist/d-stream-1.0.0-debug.apk > /tmp/badging.txt
+          grep -F "package: name='com.dstream.app' versionCode='1' versionName='1.0.0'" /tmp/badging.txt
+          "$tools/apksigner" verify --verbose dist/d-stream-1.0.0-debug.apk
+          git archive --format=zip --prefix=d-stream-1.0.0/ -o dist/d-stream-1.0.0.zip HEAD
+          git archive --format=tar.gz --prefix=d-stream-1.0.0/ -o dist/d-stream-1.0.0.tar.gz HEAD
+          (cd dist && sha256sum *.apk *.zip *.tar.gz > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d-stream-1.0.0-verified-lab
+          path: dist/
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: d-stream-1.0.0-verified-lab
+          path: dist
+      - name: Publish laboratory pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          gh release create v1.0.0-lab --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "D-STREAM 1.0.0 (laboratory preview)" --notes "Debug-signed laboratory build. No production signing, no imported private AA certificates, no vehicle compatibility or road-use claim. Source derived from HeadSwap under GPL-3.0. Do not use while driving." dist/*
