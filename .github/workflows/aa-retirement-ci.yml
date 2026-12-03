@@ -1,7 +1,7 @@
 name: D-STREAM Android Auto retirement verification
 on:
   push:
-    branches: [refactor/remove-android-auto]
+    branches: [refactor/remove-android-auto, design/glass-ui]
     paths:
       - '.github/workflows/aa-retirement-ci.yml'
       - 'android/**'
