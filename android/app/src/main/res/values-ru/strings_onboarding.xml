@@ -39,7 +39,7 @@
         <item>Включите Bluetooth</item>
         <item>Подключитесь к магнитоле</item>
     </string-array>
-    <string name="step_bluetooth_hint">Нужно для звонков: в Android Auto они идут только через Bluetooth.</string>
+    <string name="step_bluetooth_hint">Нужно для звонков по Bluetooth и совместимых функций подключения.</string>
     <string name="step_bluetooth_primary">Открыть Bluetooth</string>
     <string name="step_bluetooth_short">Bluetooth для звонков</string>
 
@@ -48,7 +48,7 @@
         <item>Нажмите кнопку «Открыть геолокацию»</item>
         <item>Включите переключатель «Включить геолокацию»</item>
     </string-array>
-    <string name="step_location_hint">Без неё Google Карты и 2ГИС в Android Auto пишут «требуется доступ к геоданным».</string>
+    <string name="step_location_hint">Позволяет навигаторам получать геоданные при необходимости.</string>
     <string name="step_location_primary">Открыть геолокацию</string>
     <string name="step_location_short">Геопозиция для Карт</string>
 
