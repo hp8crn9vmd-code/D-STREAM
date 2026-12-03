@@ -69,14 +69,9 @@ object BoxFlasher {
     /** Состояния, в которых отмены нет: в бокс уже идёт заливка или установка. */
     val busy: Boolean get() = step == Step.UPLOAD || step == Step.INSTALL || step == Step.REBOOT
 
+    /** Retired: firmware tools are no longer available through the phone app. */
     @Synchronized
-    fun start(ctx: Context, target: Target) {
-        if (step != Step.IDLE) return
-        app = ctx.applicationContext
-        this.target = target
-        boxName = null
-        run(Step.DOWNLOAD)
-    }
+    fun start(ctx: Context, target: Target) { /* intentionally disabled */ }
 
     /** CONFIRM -> UPLOAD: человек согласился прошить. */
     fun confirm() {
