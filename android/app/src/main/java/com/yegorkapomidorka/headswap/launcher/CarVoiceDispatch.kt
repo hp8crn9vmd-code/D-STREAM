@@ -29,6 +29,8 @@ internal class CarVoiceDispatch(
     private val connected: () -> Boolean,
     private val parkedVerified: () -> Boolean = { false },
 ) {
+    private val media = AndroidVoiceMedia(context)
+
     private fun ownsCarDisplay(): Boolean =
         connected() && DesktopAppCatalog.ownsDisplay(displayId(), DexState.displayId) &&
             LauncherModel.foreign == null
@@ -40,6 +42,8 @@ internal class CarVoiceDispatch(
             is VoiceCommandPolicy.Action.Open -> open(action.ref)
             is VoiceCommandPolicy.Action.Volume -> volume(action.direction)
             is VoiceCommandPolicy.Action.Navigate -> navigate(action.destination)
+            is VoiceCommandPolicy.Action.SearchMusic -> media.dispatch(action.ref.pkg, VoiceMedia.Operation.SEARCH, action.query) { ownsCarDisplay() && isSelected(action.ref) }
+            is VoiceCommandPolicy.Action.Media -> media.dispatch(action.ref.pkg, action.operation, null) { ownsCarDisplay() && isSelected(action.ref) }
             else -> VoiceExecution.Outcome.UNSUPPORTED
         }
     }
