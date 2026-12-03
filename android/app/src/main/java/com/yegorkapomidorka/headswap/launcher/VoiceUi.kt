@@ -6,7 +6,7 @@ object VoiceUi {
     data class Window(val ref: AppRef, val parent: Int, val child: Int, val lease: Int, val navigator: Boolean) {
         fun valid() = parent > 0 && child > 0 && child != parent && lease > 0
     }
-    data class State(val window: Window? = null, val embedded: Boolean = false, val parked: Boolean = false)
+    data class State(val window: Window? = null, val embedded: Boolean = false, val parked: Boolean = false, val screen: String = "")
 
     fun allowed(operation: Operation, state: State): Boolean = when (operation) {
         Operation.HOME -> true
