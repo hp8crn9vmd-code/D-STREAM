@@ -28,6 +28,7 @@ internal class CarVoiceDispatch(
     private val displayId: () -> Int,
     private val connected: () -> Boolean,
     private val parkedVerified: () -> Boolean = { false },
+    private val voiceInputAllowed: () -> Boolean = { false },
 ) {
     private val media = AndroidVoiceMedia(context)
 
@@ -82,7 +83,7 @@ internal class CarVoiceDispatch(
                     val window = current.window ?: return VoiceExecution.Outcome.REJECTED
                     if (!isSelected(window.ref)) return VoiceExecution.Outcome.REJECTED
                     return if (EmbedHost.submitVoiceUi(window,action.operation) {
-                        ownsCarDisplay() && isSelected(window.ref) && LauncherModel.area.toString() == current.screen
+                        voiceInputAllowed() && ownsCarDisplay() && isSelected(window.ref) && LauncherModel.area.toString() == current.screen
                     }) VoiceExecution.Outcome.SUBMITTED else VoiceExecution.Outcome.REJECTED
                 }
             }
@@ -90,7 +91,7 @@ internal class CarVoiceDispatch(
                 val window = current.window ?: return VoiceExecution.Outcome.REJECTED
                 if (!isSelected(window.ref)) return VoiceExecution.Outcome.REJECTED
                 return if (EmbedHost.submitVoiceUi(window,action.operation) {
-                    ownsCarDisplay() && parkedVerified() && isSelected(window.ref) && LauncherModel.area.toString() == current.screen
+                    voiceInputAllowed() && ownsCarDisplay() && parkedVerified() && isSelected(window.ref) && LauncherModel.area.toString() == current.screen
                 }) VoiceExecution.Outcome.SUBMITTED else VoiceExecution.Outcome.REJECTED
             }
         }
