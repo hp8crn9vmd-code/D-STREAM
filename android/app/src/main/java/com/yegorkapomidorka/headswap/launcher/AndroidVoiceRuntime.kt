@@ -86,7 +86,7 @@ internal class AndroidVoiceRuntime(
         val apps = entries.filter { it.first in selected }.map { (ref,label) ->
             VoiceCommandPolicy.App(ref,label,mediaOperations = media.capabilities(ref.pkg))
         }
-        return VoiceCommandPolicy.Context(slots, apps)
+        return VoiceCommandPolicy.Context(slots, apps, ui = dispatcher.uiState())
     }
 
     private val execution: VoiceExecution by lazy { VoiceExecution(object : VoiceExecution.Port {
