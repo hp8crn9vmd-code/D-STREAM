@@ -29,6 +29,7 @@ internal class AndroidVoiceRuntime(
         fun connected(): Boolean
         fun displayId(): Int
         fun optedIn(): Boolean
+        // True while this runtime may own the mic, including its own capture; false on conflicting use.
         fun microphoneAvailable(): Boolean
         fun languageTag(): String
         fun parkedVerified(): Boolean
@@ -88,7 +89,7 @@ internal class AndroidVoiceRuntime(
         return VoiceCommandPolicy.Context(slots, apps)
     }
 
-    private val execution: VoiceExecution = VoiceExecution(object : VoiceExecution.Port {
+    private val execution: VoiceExecution by lazy { VoiceExecution(object : VoiceExecution.Port {
         override fun gates() = this@AndroidVoiceRuntime.gates()
         override fun context() = policyContext()
         override fun now() = SystemClock.elapsedRealtime()
@@ -151,7 +152,7 @@ internal class AndroidVoiceRuntime(
             host.dismissConfirmation()
             host.outcome(result)
         }
-    })
+    }) }
 
     private fun detectorFailure() {
         failed = true
