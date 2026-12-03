@@ -15,12 +15,13 @@ object VoiceCommandPolicy {
         data class SearchMusic(val ref: AppRef, val query: String) : Action
         data class Volume(val direction: Int) : Action
         data class Media(val ref: AppRef, val operation: VoiceMedia.Operation) : Action
+        data class Ui(val operation: VoiceUi.Operation, val state: VoiceUi.State) : Action
     }
 
     data class App(val ref: AppRef, val label: String, val musicSearchSupported: Boolean = false,
                    val mediaOperations: Set<VoiceMedia.Operation> = emptySet())
     data class Context(val slots: List<DriveProfile.Slot>, val apps: List<App>,
-                       val musicPackage: String? = null)
+                       val musicPackage: String? = null, val ui: VoiceUi.State = VoiceUi.State())
     enum class Reason { UNRECOGNIZED, MISSING_ARGUMENT, NOT_AVAILABLE, AMBIGUOUS, NOT_SELECTED, INVALID_INPUT }
     sealed interface Result {
         data class Ready(val action: Action, val confirmationRequired: Boolean = false) : Result
@@ -60,6 +61,25 @@ object VoiceCommandPolicy {
         if (text.isBlank()) return reject(Reason.MISSING_ARGUMENT)
         if (text in setOf("ارفع الصوت", "raise volume", "volume up")) return Result.Ready(Action.Volume(1))
         if (text in setOf("اخفض الصوت", "خفض الصوت", "lower volume", "volume down")) return Result.Ready(Action.Volume(-1))
+
+        val uiOperation = when (text) {
+            "الرئيسية", "ارجع للرئيسية", "home", "go home", "اغلق التطبيق" -> VoiceUi.Operation.HOME
+            "افتح اعدادات دي ستريم", "اعدادات دي ستريم", "open d-stream settings" -> VoiceUi.Operation.SETTINGS
+            "سجل المكالمات", "open call history" -> VoiceUi.Operation.CALLS
+            "ارجع", "رجوع", "back", "go back" -> VoiceUi.Operation.BACK
+            "تحرك للاعلى", "تمرير للاعلى", "up", "scroll up" -> VoiceUi.Operation.UP
+            "تحرك للاسفل", "تمرير للاسفل", "down", "scroll down" -> VoiceUi.Operation.DOWN
+            "تحرك لليسار", "left" -> VoiceUi.Operation.LEFT
+            "تحرك لليمين", "right" -> VoiceUi.Operation.RIGHT
+            else -> null
+        }
+        if (uiOperation != null) {
+            val target = ctx.ui.window
+            if (uiOperation != VoiceUi.Operation.HOME && target != null && available(ctx).none { it.ref == target.ref })
+                return reject(Reason.NOT_SELECTED)
+            if (!VoiceUi.allowed(uiOperation,ctx.ui)) return reject(Reason.NOT_AVAILABLE)
+            return Result.Ready(Action.Ui(uiOperation,ctx.ui))
+        }
 
         matches(raw, listOf("ابدأ رحلة إلى", "ابدا رحلة ل", "ابدأ رحلة الى", "خذني إلى", "navigate to"))?.let { dest ->
             if (dest.isBlank()) return reject(Reason.MISSING_ARGUMENT)
