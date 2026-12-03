@@ -9,11 +9,6 @@ import java.util.concurrent.atomic.AtomicLong
 class AaPrefs(ctx: Context) {
     private val sp: SharedPreferences = ctx.getSharedPreferences("aa", Context.MODE_PRIVATE)
 
-    /** jvc (по умолчанию, принят AA 17.7 живьём) или hur. */
-    var certSet: String
-        get() = sp.getString("certSet", "jvc") ?: "jvc"
-        set(v) = sp.edit().putString("certSet", v).apply()
-
     /** Звук AA -> CarLife по USB; по умолчанию вкл. */
     var usbAudio: Boolean
         get() = sp.getBoolean("usbAudio", true)
@@ -136,11 +131,6 @@ class AaPrefs(ctx: Context) {
         get() = FpsSetting.parse(sp.getString("fpsSetting", FpsSetting.DEFAULT.name))
         set(v) = sp.edit().putString("fpsSetting", v.name).apply()
 
-    /** Марка автомобиля для SDR вместо «Google» (CAR_MAKES); null = по умолчанию. Читается на подключение. */
-    var carMake: String?
-        get() = sp.getString("carMake", null)?.takeIf { it in CAR_MAKES }
-        set(v) = sp.edit().apply { if (v == null) remove("carMake") else putString("carMake", v) }.apply()
-
     /** Машина из раздела «Мой автомобиль» (имя CarPreset); null = не выбрана. Сам выбор только подпись, настройки пишет [applyCar]. */
     var carPreset: CarPreset?
         get() = CarPreset.parse(sp.getString("carPreset", null))
@@ -225,11 +215,6 @@ class AaPrefs(ctx: Context) {
         get() = sp.getBoolean("serverWorked", false)
         set(v) = sp.edit().putBoolean("serverWorked", v).apply()
 
-    /** Предупреждение про видео в движении на экране «Режим» уже показано (один раз). */
-    var appsWarningShown: Boolean
-        get() = sp.getBoolean("appsWarningShown", false)
-        set(v) = sp.edit().putBoolean("appsWarningShown", v).apply()
-
     /** Пресет эквалайзера (EqPreset.key); полосы и preamp хранятся отдельно, пресет — только подпись. */
     var eqPreset: EqPreset
         get() = EqPreset.parse(sp.getString("eqPreset", EqPreset.FLAT.key))
@@ -257,12 +242,6 @@ class AaPrefs(ctx: Context) {
         const val DEFAULT_CUSTOM_H = 720
     }
 }
-
-/** Марки для настройки «Марка автомобиля» (канонические английские написания). */
-val CAR_MAKES = listOf(
-    "Honda", "Mazda", "Toyota", "Nissan", "Hyundai", "Kia", "Volkswagen", "Skoda", "Ford",
-    "Chevrolet", "Mitsubishi", "Subaru", "Lexus", "Changan", "Haval", "Chery", "Geely",
-)
 
 /** Состояние AA-режима для экрана; пишет сервис, читает activity (один процесс). */
 object AaState {
