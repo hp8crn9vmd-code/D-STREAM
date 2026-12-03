@@ -117,3 +117,10 @@ Baseline: v1.0.0-lab (78db37f2cdbb9418f5a304d0d13d397cbfebeaf3). Preserve GPL-3.
 - Removed legacy AA home-state monitor and notification fallback; foreground service uses independent display and CarLife status from startup. Shared presentation types remain production; historical pure HomeLogic and server-check policies remain test-only, with existing tests preserved.
 - Removed obsolete server-worked preference, failure tracker and certificate/self-test diagnostic fields. Test-only AA connector now owns its own failure tracker. Actual independent setup-error and media counters preserved.
 - Expanded APK audit from 25 to 32 descriptors. Stage 7i validation pending. Legacy mode enum and other shared historical names remain; no complete retirement or vehicle compatibility claim. No main merge or publication.
+
+## Stage 7j — single independent bridge mode
+
+- Stage 7i source/build passed in run 47166366787; APK audit: 16 DEX files, 32 retired type descriptors absent. Both stage 7i source archives independently verified against supplied SHA256SUMS locally.
+- Removed ANDROID_AUTO enum member and unreachable mode-summary fallback. Legacy persisted key `aa` and other unknown keys still parse to DESKTOP; regression test verifies an actual stored legacy key and rewrite to `desktop`. Minimum SDK and activation requirements unchanged.
+- Clarified five live resource labels in all five locales: Bluetooth and location hints, automatic media chunk size, audio chunk description, UI scale. Retained resource identifiers and values of actual settings. Removed obsolete manifest comments, not network permissions.
+- Added CI source contract guard for single bridge enum mode, absence of production BridgeMode.ANDROID_AUTO references and retired package query. Existing 32-type APK guard remains. Remaining unused resource strings and shared historical names require final review. No claim of complete removal, successful stage 7j build, or vehicle compatibility yet; no main merge or publication.
