@@ -149,7 +149,7 @@ class OnboardingScreen(host: MainActivity, private val showAll: Boolean, startAt
         // прокручивается только картинка и текст, заголовок остаётся на месте
         val body = c.vbox().apply {
             // с подсказкой и на шагах с окном Android Auto макет компактнее: текст целиком виден без прокрутки
-            val compact = s.hint != null || s.id == StepId.AA_DEV || s.id == StepId.AA_UNKNOWN
+            val compact = s.hint != null
             addView(c.stepMockCard(Mocks.build(c, s.id), compact), lp(MATCH, WRAP).margins(c, 0, 4, 0, 0))
             val text = c.vbox(10).apply { pad(c, 0, 18, 0, 36) }     // нижний отступ больше затемнения края: конец текста не тонет в fade
             if (done) text.addView(c.doneChip(c.getString(R.string.onb_done_chip)), lp(WRAP, WRAP))
@@ -325,8 +325,7 @@ class OnboardingScreen(host: MainActivity, private val showAll: Boolean, startAt
         val c = ctx
         if (done && s.id != StepId.FIRST) { next(); return }
         when (s.id) {
-            StepId.AA_DEV, StepId.AA_UNKNOWN -> Actions.openAaSettings(c)
-            StepId.AUTOSTART -> Actions.startServerFromUi(c)
+            StepId.AA_DEV, StepId.AA_UNKNOWN, StepId.AUTOSTART -> next()
             StepId.NOTIF -> requestNotifications()
             StepId.BACKGROUND -> if (!Readiness.batteryOk(c)) Readiness.requestIgnoreBattery(c) else Readiness.openXiaomiAutostart(c)
             StepId.MIC -> requestMic()
