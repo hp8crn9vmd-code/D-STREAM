@@ -1,6 +1,7 @@
 package com.yegorkapomidorka.headswap.ui
 
 import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -57,7 +58,10 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         root.setBackgroundColor(c.clr(R.color.bg))
         root.addView(header, lp(MATCH, WRAP))
         root.addView(c.divider())
-        val body = c.vbox(16).apply { pad(c, 20, 20, 20, 24) }
+        val body = c.vbox(GlassDesign.PANEL_GAP).apply {
+            pad(c, GlassDesign.PAGE_PADDING, GlassDesign.PAGE_PADDING,
+                GlassDesign.PAGE_PADDING, GlassDesign.BOTTOM_PADDING)
+        }
         body.addView(updBox, lp(MATCH, WRAP))
         body.addView(heroBox, lp(MATCH, WRAP))
         body.addView(footer, lp(MATCH, WRAP))
@@ -171,7 +175,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
             Tone.ERR -> R.color.err
         })
         heroBox.removeAllViews()
-        heroBox.background = c.glassSurface(24)
+        heroBox.background = c.glassSurface(GlassDesign.HERO_RADIUS)
         heroBox.pad(c, 22, 22, 22, 22)
         val iconRes = when (icon) {
             HeroIcon.POWER -> R.drawable.ic_power
@@ -187,7 +191,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
             addView(View(c).apply {
                 background = c.shape(accent, 2)
             }, lp(c.dp(4), c.dp(32)))
-            addView(c.text(title, 28f, 600).apply {
+            addView(c.text(title, GlassDesign.STATUS_TEXT, 600).apply {
                 letterSpacing = -0.025f
                 // Do not truncate connection or error state, including translated text.
                 setLineSpacing(c.dp(3).toFloat(), 1f)
@@ -199,7 +203,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
             }, lp(c.dp(48), c.dp(48)))
         }, lp(MATCH, WRAP))
         heroBox.addView(c.vbox(6).apply {
-            addView(c.text(sub, 16f, 400, c.clr(R.color.on2)).apply {
+            addView(c.text(sub, GlassDesign.BODY_TEXT, 400, c.clr(R.color.on2)).apply {
                 setLineSpacing(c.dp(3).toFloat(), 1f)
             })
             note?.let { addView(c.text(it, 14f, 400, c.clr(R.color.on2))) }
@@ -244,12 +248,14 @@ class HomeScreen(host: MainActivity) : Screen(host) {
                 val ring = ImageView(c).apply { setImageResource(AppTheme.res(R.drawable.ic_ring_active)) }
                 box.addView(ring, FrameLayout.LayoutParams(c.dp(28), c.dp(28)))
                 box.addView(View(c).apply { background = c.oval(c.clr(R.color.pri)) }, FrameLayout.LayoutParams(c.dp(8), c.dp(8), Gravity.CENTER))
-                rings.add(ObjectAnimator.ofFloat(ring, View.ROTATION, 0f, 360f).apply {
-                    duration = 1400
-                    repeatCount = ObjectAnimator.INFINITE
-                    interpolator = LinearInterpolator()
-                    start()
-                })
+                if (ValueAnimator.areAnimatorsEnabled()) {
+                    rings.add(ObjectAnimator.ofFloat(ring, View.ROTATION, 0f, 360f).apply {
+                        duration = GlassDesign.STATUS_ROTATION_MS
+                        repeatCount = ObjectAnimator.INFINITE
+                        interpolator = LinearInterpolator()
+                        start()
+                    })
+                }
             }
             StageState.PAUSE -> { box.background = c.oval(c.clr(R.color.warnc)); glyph(R.drawable.ic_pause, c.clr(R.color.warn)) }
             StageState.ERR -> { box.background = c.oval(c.clr(R.color.err)); glyph(R.drawable.ic_close, c.clr(R.color.onerr)) }

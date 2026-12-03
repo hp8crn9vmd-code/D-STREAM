@@ -142,7 +142,7 @@ fun Context.sectionTitle(s: String): TextView = text(s, 14f, 600, clr(R.color.ac
 }
 
 /** Белая карточка со скруглением. */
-fun Context.card(radiusDp: Number = 20, fill: Int = clr(R.color.surf)): LinearLayout = vbox().apply {
+fun Context.card(radiusDp: Number = GlassDesign.CARD_RADIUS, fill: Int = clr(R.color.surf)): LinearLayout = vbox().apply {
     background = if (fill == clr(R.color.surf)) glassSurface(radiusDp) else shape(fill, radiusDp)
     clipToOutline = true
 }
@@ -231,46 +231,54 @@ class RadioRow(val ctx: Context, title: String, sub: String, val onPick: () -> U
 }
 
 /** Основная кнопка: pill 64dp, заливка pri. */
-fun Context.primaryButton(label: String, iconRes: Int = 0, heightDp: Int = 64, sp: Float = 18f): LinearLayout =
+fun Context.primaryButton(label: String, iconRes: Int = 0, heightDp: Int = GlassDesign.PRIMARY_HEIGHT, sp: Float = GlassDesign.ACTION_TEXT): LinearLayout =
     pill(label, iconRes, heightDp, sp, clr(R.color.pri), clr(R.color.onpri), 0)
 
 /** Кнопка с контуром. */
-fun Context.outlineButton(label: String, iconRes: Int = 0, heightDp: Int = 64, sp: Float = 18f): LinearLayout =
+fun Context.outlineButton(label: String, iconRes: Int = 0, heightDp: Int = GlassDesign.PRIMARY_HEIGHT, sp: Float = GlassDesign.ACTION_TEXT): LinearLayout =
     pill(label, iconRes, heightDp, sp, 0, clr(R.color.on), clr(R.color.line))
 
 /** Тональная кнопка (surf2). */
-fun Context.tonalButton(label: String, heightDp: Int = 52, sp: Float = 15f): LinearLayout =
+fun Context.tonalButton(label: String, heightDp: Int = GlassDesign.SECONDARY_HEIGHT, sp: Float = GlassDesign.BODY_TEXT): LinearLayout =
     pill(label, 0, heightDp, sp, clr(R.color.surf2), clr(R.color.on), 0)
 
 /** Тональная кнопка-контейнер (pric/onpric): вторая по важности кнопка под основной. */
-fun Context.containerButton(label: String, heightDp: Int = 56, sp: Float = 17f): LinearLayout =
+fun Context.containerButton(label: String, heightDp: Int = GlassDesign.CONTAINER_HEIGHT, sp: Float = GlassDesign.ACTION_TEXT): LinearLayout =
     pill(label, 0, heightDp, sp, clr(R.color.pric), clr(R.color.onpric), 0)
 
 /** Текстовая кнопка (акцент). */
-fun Context.linkButton(label: String, heightDp: Int = 48, sp: Float = 16f): LinearLayout =
+fun Context.linkButton(label: String, heightDp: Int = GlassDesign.MIN_TOUCH, sp: Float = GlassDesign.BODY_TEXT): LinearLayout =
     pill(label, 0, heightDp, sp, 0, clr(R.color.acc), 0)
 
 private fun Context.pill(label: String, iconRes: Int, heightDp: Int, sp: Float, fill: Int, fg: Int, stroke: Int): LinearLayout =
-    hbox(10).apply {
+    hbox(GlassDesign.CONTROL_GAP).apply {
         gravity = Gravity.CENTER
-        val r = heightDp / 2
-        background = rippleBg(
-            if (fill != 0 || stroke != 0) shape(fill, r, stroke, 1.5f) else null, r,
-        )
+        val r = GlassDesign.CONTROL_RADIUS
+        val content = when {
+            fill != 0 || stroke != 0 -> shape(fill, r, stroke, 1)
+            else -> null
+        }
+        background = rippleBg(content, r)
         isClickable = true
         isFocusable = true
-        pad(this@pill, 20, 0, 20, 0)
-        if (iconRes != 0) addView(icon(iconRes, 22, fg))
-        addView(text(label, sp, 600, fg).apply { gravity = Gravity.CENTER })
-        layoutParams = LinearLayout.LayoutParams(MATCH, dp(heightDp))
+        minimumHeight = dp(GlassDesign.touchHeight(heightDp))
+        pad(this@pill, GlassDesign.CONTROL_PADDING, GlassDesign.CONTROL_VERTICAL_PADDING,
+            GlassDesign.CONTROL_PADDING, GlassDesign.CONTROL_VERTICAL_PADDING)
+        if (iconRes != 0) addView(icon(iconRes, GlassDesign.CONTROL_ICON, fg))
+        addView(text(label, sp, 600, fg).apply {
+            gravity = Gravity.CENTER
+            // Allow translated labels and large font settings to use multiple lines.
+            isSingleLine = false
+        }, lp(WRAP, WRAP))
+        layoutParams = LinearLayout.LayoutParams(MATCH, WRAP)
     }
 
 /** Круглая кнопка-иконка 48dp (шапка). */
 fun Context.iconButton(res: Int, tint: Int, desc: String): FrameLayout = FrameLayout(this).apply {
-    layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
-    background = rippleBg(null, 24)
+    layoutParams = LinearLayout.LayoutParams(dp(GlassDesign.MIN_TOUCH), dp(GlassDesign.MIN_TOUCH))
+    background = rippleBg(null, GlassDesign.CONTROL_RADIUS)
     isClickable = true
     isFocusable = true
     contentDescription = desc
-    addView(icon(res, 24, tint), FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
+    addView(icon(res, GlassDesign.HEADER_ICON, tint), FrameLayout.LayoutParams(dp(GlassDesign.HEADER_ICON), dp(GlassDesign.HEADER_ICON), Gravity.CENTER))
 }

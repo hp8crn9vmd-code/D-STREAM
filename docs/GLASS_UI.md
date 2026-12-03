@@ -26,3 +26,7 @@ Rebuilt header and status hierarchy in HomeScreen. One glass status panel, neutr
 ### Phase 02 — palette integration
 
 Foundation accepted by CI run 47172513098 (source/build passed, protected CarLife and APK retirement gates passed). Graphite, silver and steel-blue tokens now replace the inherited amber identity in light, dark and medium View themes. Semantic success, warning and error tokens remain intact. Glass gradient tests now cover 21 samples in each of the three palettes. Other hardcoded drawable and Compose colors still need review. No visual screenshot or device verification yet. Dashboard and palette integration require a fresh build.
+
+### Phase 03 — shared control foundation (implementation, verification pending)
+
+Introduced shared phone View dimensions, type scale, icon sizes and motion duration. Shared buttons now use restrained 16dp corners rather than full pills, with a 48dp minimum touch height and wrap-content height to accommodate larger fonts and translated labels. Home dashboard uses shared status type and page spacing; its active-state spinner respects the system's disabled animation setting. Action callbacks, theme selection, activation and transport code are unchanged. Unit tests cover touch-height clamping and design hierarchy; actual rendered text, TalkBack, RTL, focus and screenshots still require device/emulator verification. This is a shared control foundation, not a completed migration of every settings screen.
