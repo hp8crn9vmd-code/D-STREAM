@@ -1158,7 +1158,6 @@ class BridgeService : Service() {
         return try {
             AaState.setupError = null
             AaState.reset()
-            AaState.cert = getString(R.string.desk_cert_na)
             AaState.status = "рабочий стол: подключение"
             val log = { line: String, ui: Boolean -> AppLog.i(line, ui) }
             val core = recoveredCore ?: AaBridgeCore(
