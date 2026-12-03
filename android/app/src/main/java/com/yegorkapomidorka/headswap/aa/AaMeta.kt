@@ -290,12 +290,12 @@ object AaMeta {
         if (sink == null) return null
         return try {
             when (chan) {
-                AapMessages.CH_MEDIA_PLAYBACK -> when (type) {
+                SharedMediaInput.CH_MEDIA_PLAYBACK -> when (type) {
                     MEDIA_STATUS -> parseMediaStatus(payload)?.also { sink.onMediaStatus(it) }?.toString() ?: "MediaPlaybackStatus не разобран"
                     MEDIA_METADATA -> parseMediaMetadata(payload)?.also { sink.onMediaMetadata(it) }?.toString() ?: "MediaPlaybackMetadata не разобран"
                     else -> null
                 }
-                AapMessages.CH_NAVIGATION -> when (type) {
+                SharedMediaInput.CH_NAVIGATION -> when (type) {
                     NAV_START -> "cluster START".also { sink.onNavCluster(true) }
                     NAV_STOP -> "cluster STOP".also { sink.onNavCluster(false) }
                     NAV_STATUS -> parseNavStatus(payload)?.let { sink.onNavStatus(it); "status=${navStatusName(it)}" } ?: "NavigationStatus не разобран"
