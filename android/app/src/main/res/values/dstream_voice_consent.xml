@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dstream_voice_enable">Allow local voice mode</string>
+    <string name="dstream_voice_disable">Revoke voice consent</string>
+    <string name="dstream_voice_consent_explanation">Allow listening for the wake name during an authorized car session, followed by one command. A validated local wake model and microphone permission are still required. Consent alone does not activate listening.</string>
+</resources>
