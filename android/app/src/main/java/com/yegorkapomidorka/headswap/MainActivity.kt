@@ -94,8 +94,8 @@ class MainActivity : Activity() {
         val hadCmd = intent?.getStringExtra(EXTRA_CMD) != null
         val fromUsb = intent?.action == UsbManager.ACTION_USB_ACCESSORY_ATTACHED
         // A normal fresh phone launch offers the missing profile, never a USB or debug launch.
-        if (savedInstanceState == null && !hadCmd && !fromUsb &&
-            com.yegorkapomidorka.headswap.launcher.LauncherPrefs(this).driveProfile.custom.any { it == null }) {
+        val profileComplete = com.yegorkapomidorka.headswap.launcher.LauncherPrefs(this).driveProfile.custom.all { it != null }
+        if (StartupPolicy.showDriveProfile(profileComplete, savedInstanceState != null, hadCmd, fromUsb)) {
             showDriveProfile()
         }
         if (StartupPolicy.showSetup(UiPrefs(this).onboardingDone, savedInstanceState != null, hadCmd, fromUsb)) {
