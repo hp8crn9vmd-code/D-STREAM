@@ -259,37 +259,23 @@ fun LauncherSettingsScreen() {
                             NavigatorTiles(d, rowH, cell(0, 2).fillMaxWidth())
                             val navPkg = model.navigatorPkg
                             if (navPkg != null) {
-                                // h800: подсказки на приборке - машинная часть (Яндекс - только с Плюсом) или теневая AA (Google);
-                                // выкл - окно как на телефоне, без подписки и без AA. Своё значение у каждого навигатора.
                                 val hints = model.navHints(navPkg)
-                                val google = navPkg == NavigatorPick.GOOGLE_MAPS
                                 val sub = stringResource(when {
-                                    hints && google -> R.string.l_nav_hints_on_aa
                                     hints && NavigatorPick.needsPlus(navPkg) -> R.string.l_nav_hints_on_plus
                                     hints -> R.string.l_nav_hints_on
-                                    google -> R.string.l_nav_hints_off_aa
                                     NavigatorPick.needsPlus(navPkg) -> R.string.l_nav_hints_off_plus
                                     else -> R.string.l_nav_hints_off
                                 })
-                                // низкий ряд (экраны высотой 480): подпись не влезает под название - без неё
                                 val subFits = rowH >= ((s.f2 + d.sub) * 1.25).roundToInt() + 4 + 2 * d.padV
-                                // Waze - только окно, подсказок нет вовсе (h1003): тумблер не показываем
                                 val noHints = NavigatorPick.noHints(navPkg)
                                 if (!noHints) SwitchCard(stringResource(R.string.l_nav_hints), hints, d, cell(2).fillMaxWidth(), sub = sub.takeIf { subFits }) {
                                     model.chooseNavHints(navPkg, it)
                                 }
                                 var row = if (noHints) 2 else 3
-                                // h1029: свой хост Car App без геолокации «в любом режиме» - у навигатора нет GPS. Рядов пять и все
-                                // заняты (подсказки, масштаб, перезапуск), поэтому, пока разрешения нет, подсказка стоит на месте масштаба
-                                val carHost = EmbedHost.nav.carHost
-                                val noBgLocation = carHost && hints && !google && !noHints && !hasBackgroundLocation(navPkg)
-                                // масштаб - dpi своего хоста Car App или окна навигатора (ADR 0055); через теневую AA карту
-                                // рисует Android Auto, там он не нужен
+                                val noBgLocation = EmbedHost.nav.carHost && hints && !noHints && !hasBackgroundLocation(navPkg)
                                 if (noBgLocation) Placed(row++) { LocationHintCard(navPkg, d, Modifier) }
-                                else if (carHost || !(hints && google)) MapScaleCard(navPkg, d, cell(row++).fillMaxWidth())
-                                Placed(row++) { RestartNavCard(d, Modifier) } // кнопка - через обёртку, рамка шайбы (h737)
-                                // Google через AA: сервер ГУ живёт в Android Auto, перезапуск - в её настройках на телефоне
-                                if (hints && google) AaServerHintCard(d, cell(row).fillMaxWidth())
+                                else MapScaleCard(navPkg, d, cell(row++).fillMaxWidth())
+                                Placed(row) { RestartNavCard(d, Modifier) }
                             }
                         }
                         SettingsPage.MUSIC -> {
@@ -971,21 +957,6 @@ private fun StepButton(sign: String, description: String, enabled: Boolean, d: S
         if (pressed) Box(Modifier.matchParentSize().background(Pal.SURFACE_PRESSED))
         Box(Modifier.matchParentSize(), contentAlignment = Alignment.Center) {
             Txt(sign, m.spec.f1, weight = FontWeight.SemiBold, ellipsis = false)
-        }
-    }
-}
-
-/**
- * Подсказка без нажатия (Google Карты через теневую AA): сервер ГУ перезапускают в настройках AA на телефоне. Кнопкой
- * на ГУ нельзя: реестр встраивания берёт только приложения со значком в списке запуска, а у настроек AA его нет
- * (стенд 05.11: «Виджет принимает только доступное приложение из списка запуска»).
- */
-@Composable
-private fun AaServerHintCard(d: SettingsDims, modifier: Modifier) {
-    val m = LocalMetrics.current
-    Card(modifier) {
-        Box(Modifier.fillMaxSize().padding(start = m.dp(d.padStart), end = m.dp(d.padEnd)), contentAlignment = Alignment.CenterStart) {
-            Txt(stringResource(R.string.l_nav_aa_server_hint), d.sub, color = Pal.SEC, maxLines = 2, ellipsis = false)
         }
     }
 }
