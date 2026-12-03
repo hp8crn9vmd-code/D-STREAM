@@ -196,6 +196,11 @@ class SettingsScreen(host: MainActivity) : Screen(host) {
         val c = ctx
         val body = c.vbox(12).apply { pad(c, 16, 4, 16, 16) }
 
+        body.addView(c.card(20).apply {
+            addView(link(R.drawable.ic_dstream_mark, c.getString(R.string.drive_apps_title),
+                c.getString(R.string.drive_apps_intro), true) { host.showDriveProfile() })
+        }, lp(MATCH, WRAP))
+
         val sections = c.card()
         for ((i, s) in SettingsSection.menu().withIndex()) {
             if (i > 0) sections.addView(c.divider())
