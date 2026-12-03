@@ -88,3 +88,10 @@ Baseline: v1.0.0-lab (78db37f2cdbb9418f5a304d0d13d397cbfebeaf3). Preserve GPL-3.
 - Removed SmartBox firmware controls, permission callbacks, progress cards, purchasing link and connection actions from the settings screen. Removed BoxFlasher implementation and moved BoxFlashProto and BoxFw to test-only source; retain chunking and file validation regression tests and historical source.
 - Removed unreachable Bluetooth box dispatch and unused box firmware preferences. Legacy BOX mode remains readable solely to prompt an explicit supported replacement, preserving profile-switch behavior. Other CarLife transport modes unchanged.
 - Expanded APK audit to 21 type descriptors. Historical WlScreenLogic and WlPolicy still contain legacy branches; a further source audit is needed. Stage 7e compilation and tests pending. No main merge, firmware execution or release publication.
+
+## Stage 7f — connection policy and migration model
+
+- Stage 7e source/build jobs passed in run 47161960053. APK audit: 16 DEX files, 21 retired type descriptors absent.
+- Removed box reconnect timers and active ACL dispatch from the production policy. Historical retry algorithms retained in a JVM test fixture with existing regression checks. Production ACL policy returns null for legacy BOX and receiver respects the result.
+- Removed box-only screen actions, state types and rendering branches. A stored BOX preference can only display connection choice; all five link stages and sixteen combinations of device/network/Bluetooth/hotspot flags are tested (80 combinations). Retained original screen model and regression tests in test scope for reference. USB/CarLife protocol and authentication untouched.
+- BOX enum remains a migration marker, not an active transport. Stage 7f validation pending. Remaining retirement work includes review of residual legacy naming/resources and final verification; no main merge or publication.
