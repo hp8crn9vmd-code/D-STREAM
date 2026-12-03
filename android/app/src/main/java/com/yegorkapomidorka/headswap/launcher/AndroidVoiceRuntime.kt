@@ -26,6 +26,7 @@ internal class AndroidVoiceRuntime(
         fun stop()
     }
     interface Host {
+        // Connection, display, opt-in and parked callbacks must also be safe on the child input worker.
         fun connected(): Boolean
         fun displayId(): Int
         fun optedIn(): Boolean
@@ -45,11 +46,11 @@ internal class AndroidVoiceRuntime(
     private val capture = AndroidVoiceCapture(ctx)
     private val contacts = AndroidVoiceContacts(ctx)
     private val media = AndroidVoiceMedia(ctx)
-    private val dispatcher = CarVoiceDispatch(ctx, host::displayId, ::connected, host::parkedVerified)
+    private val dispatcher = CarVoiceDispatch(ctx, host::displayId, ::connected, host::parkedVerified, ::childInputAllowed)
     private val wakeGate = VoiceWakeGate()
-    private var running = false
-    private var closed = false
-    private var failed = false
+    @Volatile private var running = false
+    @Volatile private var closed = false
+    @Volatile private var failed = false
     private var detecting = false
     private val tick = object : Runnable {
         override fun run() {
@@ -63,6 +64,9 @@ internal class AndroidVoiceRuntime(
         com.yegorkapomidorka.headswap.desktop.DesktopAppCatalog.ownsDisplay(
             host.displayId(), com.yegorkapomidorka.headswap.dex.DexState.displayId) &&
         LauncherModel.foreign == null
+
+    private fun childInputAllowed() = running && !closed && !failed && host.optedIn() &&
+        ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     private fun gates() = VoiceExecution.Gates(
         running && !closed && !failed && connected(),
