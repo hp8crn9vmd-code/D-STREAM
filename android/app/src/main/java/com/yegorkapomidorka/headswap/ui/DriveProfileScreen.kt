@@ -104,6 +104,28 @@ class DriveProfileScreen(host: MainActivity) : Screen(host) {
             group.addView(row, lp(MATCH, WRAP))
         }
         body.addView(group, lp(MATCH, WRAP))
+        body.addView(c.text(c.getString(R.string.dstream_voice_consent_explanation), 14f, 400, c.clr(R.color.on2)))
+        body.addView(c.primaryButton(c.getString(if (prefs.voiceOptIn)
+            R.string.dstream_voice_disable else R.string.dstream_voice_enable)).apply {
+            setOnClickListener {
+                if (prefs.voiceOptIn) {
+                    prefs.voiceOptIn = false
+                    render()
+                } else {
+                    dialog?.dismiss()
+                    dialog = AlertDialog.Builder(host)
+                        .setTitle(R.string.dstream_voice_enable)
+                        .setMessage(R.string.dstream_voice_consent_explanation)
+                        .setPositiveButton(android.R.string.ok) { _,_ ->
+                            prefs.voiceOptIn = true
+                            render()
+                        }
+                        .setNegativeButton(android.R.string.cancel,null)
+                        .create()
+                    dialog?.show()
+                }
+            }
+        })
         val count = slots.subList(2, 5).count { it.availability == DriveProfile.Availability.AVAILABLE }
         body.addView(c.text(c.getString(R.string.drive_apps_count, count), 14f, 500, c.clr(R.color.on2)))
         body.addView(c.primaryButton(c.getString(R.string.drive_apps_done)).apply { setOnClickListener { host.back() } })
