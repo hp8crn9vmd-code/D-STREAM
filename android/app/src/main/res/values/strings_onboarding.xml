@@ -39,7 +39,7 @@
         <item>Turn Bluetooth on</item>
         <item>Connect to the head unit</item>
     </string-array>
-    <string name="step_bluetooth_hint">Needed for calls: in Android Auto they go only through Bluetooth.</string>
+    <string name="step_bluetooth_hint">Required for Bluetooth calling and compatible connection features.</string>
     <string name="step_bluetooth_primary">Open Bluetooth</string>
     <string name="step_bluetooth_short">Bluetooth for calls</string>
 
@@ -48,7 +48,7 @@
         <item>Tap “Open location settings”</item>
         <item>Turn on the “Use location” switch</item>
     </string-array>
-    <string name="step_location_hint">Without it Google Maps and other map apps in Android Auto say “location access required”.</string>
+    <string name="step_location_hint">Allows navigation apps to access location when needed.</string>
     <string name="step_location_primary">Open location settings</string>
     <string name="step_location_short">Location for Maps</string>
 
