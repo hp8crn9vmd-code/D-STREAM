@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="drive_apps_title">车载屏幕应用</string>
+    <string name="drive_apps_intro">请选择三个已安装的应用。地图、电话和 Gemini 使用固定位置。更改保存在此手机上。</string>
+    <string name="drive_apps_maps">Google 地图</string>
+    <string name="drive_apps_phone">电话</string>
+    <string name="drive_apps_gemini">Gemini</string>
+    <string name="drive_apps_custom">应用 %1$d</string>
+    <string name="drive_apps_choose">选择已安装的应用</string>
+    <string name="drive_apps_missing">此手机上不可用</string>
+    <string name="drive_apps_voice_pending">语音助手设置和兼容性尚未验证</string>
+    <string name="drive_apps_count">3 个所选应用中有 %1$d 个可用</string>
+    <string name="drive_apps_done">完成</string>
+    <string name="drive_apps_clear">清除选择</string>
+</resources>
