@@ -15,7 +15,7 @@ import android.os.SystemClock
 import com.yegorkapomidorka.headswap.AppLog
 import com.yegorkapomidorka.headswap.aa.AaBridgeCore
 import com.yegorkapomidorka.headswap.aa.AaPrefs
-import com.yegorkapomidorka.headswap.aa.AapMessages
+import com.yegorkapomidorka.headswap.aa.SharedMediaInput
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
@@ -328,12 +328,12 @@ class DesktopAudioCapture(context: Context) {
                     when (step) {
                         DesktopSilenceGate.Step.START -> {
                             open = true
-                            capture.core.onAudioStart(AapMessages.CH_AUDIO_SPEECH)
-                            capture.core.onAudioData(AapMessages.CH_AUDIO_SPEECH, mono, SystemClock.elapsedRealtimeNanos() / 1000)
+                            capture.core.onAudioStart(SharedMediaInput.CH_AUDIO_SPEECH)
+                            capture.core.onAudioData(SharedMediaInput.CH_AUDIO_SPEECH, mono, SystemClock.elapsedRealtimeNanos() / 1000)
                         }
                         DesktopSilenceGate.Step.SEND ->
-                            capture.core.onAudioData(AapMessages.CH_AUDIO_SPEECH, mono, SystemClock.elapsedRealtimeNanos() / 1000)
-                        DesktopSilenceGate.Step.STOP -> { open = false; capture.core.onAudioStop(AapMessages.CH_AUDIO_SPEECH) }
+                            capture.core.onAudioData(SharedMediaInput.CH_AUDIO_SPEECH, mono, SystemClock.elapsedRealtimeNanos() / 1000)
+                        DesktopSilenceGate.Step.STOP -> { open = false; capture.core.onAudioStop(SharedMediaInput.CH_AUDIO_SPEECH) }
                         DesktopSilenceGate.Step.DROP -> Unit
                     }
                 }
@@ -344,7 +344,7 @@ class DesktopAudioCapture(context: Context) {
                 failure.set(error)
             }
         } finally {
-            if (open) runCatching { sessions.runIfCurrent(capture.generation) { capture.core.onAudioStop(AapMessages.CH_AUDIO_SPEECH) } }
+            if (open) runCatching { sessions.runIfCurrent(capture.generation) { capture.core.onAudioStop(SharedMediaInput.CH_AUDIO_SPEECH) } }
         }
     }
 

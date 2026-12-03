@@ -23,15 +23,10 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import com.yegorkapomidorka.headswap.aa.AaBridgeCore
-import com.yegorkapomidorka.headswap.aa.AaShadowNav
 import com.yegorkapomidorka.headswap.aa.DesktopNavHints
 import com.yegorkapomidorka.headswap.carapp.CarAppHost
-import com.yegorkapomidorka.headswap.aa.AaConnector
-import com.yegorkapomidorka.headswap.aa.AaCertsMissingException
-import com.yegorkapomidorka.headswap.aa.AaCreds
 import com.yegorkapomidorka.headswap.aa.AaPrefs
 import com.yegorkapomidorka.headswap.aa.AaState
-import com.yegorkapomidorka.headswap.aa.AapOptions
 import com.yegorkapomidorka.headswap.aa.BridgeHost
 import com.yegorkapomidorka.headswap.aa.BridgeMode
 import com.yegorkapomidorka.headswap.aa.CallStateSource
@@ -65,7 +60,6 @@ import com.yegorkapomidorka.headswap.link.Tcp6Listener
 import com.yegorkapomidorka.headswap.link.TransportCaps
 import com.yegorkapomidorka.headswap.link.bt.CarBtState
 import com.yegorkapomidorka.headswap.link.bt.CarlifeBtProbe
-import com.yegorkapomidorka.headswap.link.box.BoxNoLinkException
 import com.yegorkapomidorka.headswap.link.car.AutoOffDebounce
 import com.yegorkapomidorka.headswap.link.car.BT_HINT_MS
 import com.yegorkapomidorka.headswap.link.car.BtReconnectHint
@@ -109,8 +103,8 @@ class BridgeService : Service() {
 
     // --- режим Headswap Desktop (BridgeMode.DESKTOP); в режиме Android Auto всё ниже не используется ---
     /** Режим текущего/последнего AA- или desktop-хоста и сессии: снимается в startSession, не читается из prefs на лету. Только главная нить. */
-    private var hostMode = BridgeMode.ANDROID_AUTO
-    private var sessionMode = BridgeMode.ANDROID_AUTO
+    private var hostMode = BridgeMode.DESKTOP
+    private var sessionMode = BridgeMode.DESKTOP
     /** В этом экземпляре сервиса была desktop-сессия: onDestroy/finish чистят её глобальное состояние, даже если режим уже сменился. */
     private var desktopUsed = false
     private var desktopAudioImpl: DesktopAudioCapture? = null
@@ -129,18 +123,6 @@ class BridgeService : Service() {
     private var linkWaiting = false
     /** Режим «свисток»: слушаем :7250, пока не Стоп; живёт и между сессиями, сервис в это время не гасим. Только главная нить. */
     private var dongle: DongleListener? = null
-    /** Режим бокса: телефон играет беспроводной AA, коннектится к боксу (BT-рукопожатие + Wi-Fi + :6733). Есть, пока идёт подключение или его сессия. */
-    private var box: com.yegorkapomidorka.headswap.link.box.BoxConnector? = null
-    /**
-     * Бокс включён (ACTION_BOX или ACL бокса): в режиме BOX после обрыва и неудачи переподключаемся сами. Стоп и
-     * [BOX_MAX_FAILS] неудач подряд снимают до следующего ACL_CONNECTED или ACTION_BOX. Только главная нить.
-     */
-    private var boxWanted = false
-    /** Неудачи подключения к боксу подряд; обнуляется стартом сессии, ACTION_BOX и ACTION_BOX_AUTO. Только главная нить. */
-    private var boxFails = 0
-    private val boxRearmTick = Runnable { rearmBox() }
-    /** Бокс держит сервис живым, как [dongle]. */
-    private val boxOn: Boolean get() = box != null || boxWanted
     /** Беспровод (бета, ветка B) включён пользователем: после обрыва снова ждём машину. Пишет главная нить, читает и коннектор. */
     @Volatile private var wifiBMode = false
     /**
@@ -243,7 +225,7 @@ class BridgeService : Service() {
         stopCarNet(CarNetEvent.STOP, "usb-detach")
         pendingTcp6?.abort()
         CarLifeState.wireless = null
-        if (!boxOn) CarLifeState.wlStage = WlStage.OFF
+        CarLifeState.wlStage = WlStage.OFF
         btProbe.stop("USB отключён")
         AppLog.i("DESKTOP USB отключён: рабочий стол держу 8 с, активация остаётся ($reason)", false)
         val current = session
@@ -274,20 +256,20 @@ class BridgeService : Service() {
             val accepted = !stopRequested && s != null
             AppLog.i("DESKTOP «Домой» долгое: меню ГУ, accepted=$accepted", true)
             if (accepted) s!!.goToDesktop()
-            if (session == null && host == null && !linkWaiting && dongle == null && !boxOn) stopSelfResult(startId)
+            if (session == null && host == null && !linkWaiting && dongle == null) stopSelfResult(startId)
             return stickiness()
         }
         if (intent?.action == ACTION_DESKTOP_HOME) {
             // команда относится только к живой desktop-сессии: опоздавший клик не должен поднимать сервис и новый рабочий стол
             val accepted = !stopRequested && session != null && host?.showDesktop() == true
             AppLog.i("DESKTOP home request accepted=$accepted", false)
-            if (session == null && host == null && !linkWaiting && dongle == null && !boxOn) stopSelfResult(startId)
+            if (session == null && host == null && !linkWaiting && dongle == null) stopSelfResult(startId)
             return stickiness()
         }
         if (intent?.action == ACTION_LAUNCHER_DEBUG) {
             // стенд лаунчера: экран, раздел, тема и карта без тапов и без окна MainActivity поверх рабочего стола
             com.yegorkapomidorka.headswap.launcher.LauncherDebug.apply(this, intent)
-            if (session == null && host == null && !linkWaiting && dongle == null && !boxOn) stopSelfResult(startId)
+            if (session == null && host == null && !linkWaiting && dongle == null) stopSelfResult(startId)
             return stickiness()
         }
         DexState.desktopSession = foregroundMode() == BridgeMode.DESKTOP
@@ -316,7 +298,7 @@ class BridgeService : Service() {
      * Сам ACL_CONNECTED не придёт - Bluetooth машины не рвался, и без этого воздух не поднимался до следующей поездки (h610).
      */
     private fun stickiness() =
-        if ((wifiBMode || autoMode || (boxWanted && WlModePrefs(this).mode == WlMode.BOX)) && !stopRequested) START_STICKY else START_NOT_STICKY
+        if ((wifiBMode || autoMode) && !stopRequested) START_STICKY else START_NOT_STICKY
 
     /**
      * Перезапуск после убийства процесса: состояние потеряно; выбранная машина рядом по Bluetooth - ждём её, как по
@@ -332,12 +314,8 @@ class BridgeService : Service() {
         }
         CarBtState.check(this, mac) { near ->
             WLog.ev(WLog.TRIGGER, "sticky-restart", "near" to near)
-            if (session != null || wifiBMode || stopRequested || boxOn) return@check      // пока проверяли, пришла команда (ACL, кабель, Стоп)
-            if (near && WlModePrefs(this).mode == WlMode.BOX) {
-                boxWanted = true
-                boxFails = 0
-                startBox()
-            } else if (near) onCarAuto() else if (host == null && !linkWaiting) finish()
+            if (session != null || wifiBMode || stopRequested) return@check      // пока проверяли, пришла команда (ACL, кабель, Стоп)
+            if (near && WlModePrefs(this).mode != WlMode.BOX) onCarAuto() else if (host == null && !linkWaiting) finish()
         }
     }
 
@@ -360,15 +338,7 @@ class BridgeService : Service() {
             btProbe.stop("стоп")
             pendingTcp6?.abort()
             stopDongle("стоп")
-            boxWanted = false      // до следующего ACL_CONNECTED бокса или ACTION_BOX
-            main.removeCallbacks(boxRearmTick)
-            stopBox("стоп")
-            val wl = WlModePrefs(this)
-            if (wl.mode == WlMode.BOX) {
-                // «Стоп» держится до следующей поездки; сам Стоп тоже считаем ACL-событием, иначе после долгой сессии (бокс рвёт BT) глушить нечем
-                wl.boxMuted = true
-                wl.boxSeenMs = System.currentTimeMillis()
-            } else wl.carMuted = true      // иначе каждый onResume с машиной на BT снова поднял бы ожидание (CarAutoStart.onOpen)
+            WlModePrefs(this).carMuted = true
             val s = session
             if (s != null) {
                 s.close("остановлено пользователем")        // onSessionClosed увидит stopRequested: AA закрывается сразу
@@ -387,8 +357,10 @@ class BridgeService : Service() {
             onCarAutoOff()
             return
         }
-        if (intent?.action == ACTION_BOX_AUTO) {
-            onBoxAuto()
+        // Retired AA box commands must not fall through to USB startup.
+        if (intent?.action == ACTION_BOX_AUTO || intent?.action == ACTION_BOX) {
+            AppLog.i("D-STREAM: retired box connection command rejected")
+            if (session == null && host == null && !linkWaiting && !wifiBMode && dongle == null) finish()
             return
         }
         if (session != null) {
@@ -450,15 +422,6 @@ class BridgeService : Service() {
             startDongle()
             return
         }
-        // режим бокса: телефон сам идёт к боксу (BT-рукопожатие AA → Wi-Fi бокса → :6733)
-        if (intent?.action == ACTION_BOX) {
-            boxWanted = true      // явный старт снимает «остановлено человеком»
-            boxFails = 0
-            WlModePrefs(this).boxMuted = false
-            startBox()
-            return
-        }
-
         val usb = getSystemService(UsbManager::class.java)
         val acc = usb.accessoryList?.firstOrNull()
         if (acc == null) {
@@ -540,129 +503,6 @@ class BridgeService : Service() {
         CarLifeState.dongle = false
         if (session == null) CarLifeState.wireless = null
         WLog.ev(WLog.TCP, "dongle-stop", "why" to why)
-    }
-
-    /** Режим бокса: на фоновой нити делаем BT-рукопожатие и Wi-Fi, затем сокет :6733 отдаём в сессию. */
-    private fun startBox() {
-        if (box != null) {
-            AppLog.i("сервис: режим бокса: уже иду, повторный старт игнорирую")
-            return
-        }
-        main.removeCallbacks(boxRearmTick)
-        stopRequested = false
-        // MAC из профиля - бокс только в режиме BOX; иначе там машина, ищем бокс по имени, как раньше
-        val mode = WlModePrefs(this).mode
-        val c = com.yegorkapomidorka.headswap.link.box.BoxConnector(this, mac = if (mode == WlMode.BOX) CarProfile(this).btMac else null)
-        box = c
-        // NO_LINK держим через повторы, пока звено не появится: экран не мигает «жду» каждые 10 с
-        if (CarLifeState.wlStage != WlStage.NO_LINK) CarLifeState.wlStage = WlStage.WAIT
-        CarLifeState.wireless = getString(R.string.box_connecting)
-        CarLifeState.status = CarLifeState.wireless!!
-        WLog.begin(TransportCaps.USB_TCP.kind, "mode" to "box", "wl" to mode.name)
-        AppLog.i("сервис: режим бокса — рукопожатие с боксом")
-        Thread({
-            try {
-                val sock = c.connect()
-                main.post { onBoxSocket(c, sock) }
-            } catch (e: Exception) {
-                AppLog.i("режим бокса: не вышло: ${e.message}")
-                main.post {
-                    if (box !== c) return@post      // остановлен (Стоп, finish): статус не перетираем
-                    box = null
-                    c.release()
-                    boxFails++
-                    // NO_LINK - рукопожатие дало адрес, а связи нет; сорвавшееся рукопожатие - снова ждём
-                    CarLifeState.wlStage = if (e is BoxNoLinkException) WlStage.NO_LINK else WlStage.WAIT
-                    CarLifeState.wireless = getString(R.string.box_failed, e.message ?: "?")
-                    CarLifeState.status = CarLifeState.wireless!!
-                    if (session == null) scheduleBoxRearm(afterSession = false)
-                }
-            }
-        }, "box-connect").start()
-    }
-
-    /** ACL_CONNECTED бокса (режим BOX): подключаемся сразу. Идущую сессию не трогаем, после неё переподключимся сами. */
-    private fun onBoxAuto() {
-        cancelAutoOff()
-        boxWanted = true
-        boxFails = 0
-        if (session != null || box != null) {
-            WLog.ev(WLog.TRIGGER, "box-auto-mark", "why" to if (session != null) "session" else "connecting")
-            return
-        }
-        WLog.ev(WLog.TRIGGER, "box-auto-start")
-        startBox()
-    }
-
-    /**
-     * После конца сессии бокса или неудачи подключения: режим BOX и бокс не остановлен человеком - переподключаемся
-     * через паузу ([WlPolicy.boxRearmMs]), Bluetooth не смотрим. После [BOX_MAX_FAILS] неудач подряд бокс выключен до
-     * следующего ACL_CONNECTED или ручного старта, сервис гасим, если больше ничего нет.
-     */
-    private fun scheduleBoxRearm(afterSession: Boolean) {
-        main.removeCallbacks(boxRearmTick)
-        val ms = if (stopRequested) null else WlPolicy.boxRearmMs(WlModePrefs(this).mode, boxWanted, afterSession, boxFails)
-        WLog.ev(WLog.TRIGGER, "box-rearm", "ms" to ms, "fails" to boxFails, "after" to if (afterSession) "session" else "fail")
-        if (ms != null) {
-            if (CarLifeState.wlStage != WlStage.NO_LINK) CarLifeState.wlStage = WlStage.WAIT
-            main.postDelayed(boxRearmTick, ms)
-            return
-        }
-        boxWanted = false
-        val noLink = CarLifeState.wlStage == WlStage.NO_LINK      // последняя неудача на Wi-Fi: карточку «нет Wi-Fi бокса» оставляем
-        failStart()      // finish() сбрасывает этап в OFF
-        CarLifeState.wlStage = if (noLink) WlStage.NO_LINK else WlStage.OFF
-    }
-
-    private fun rearmBox() {
-        if (stopRequested || session != null || box != null) return
-        if (!boxWanted || WlModePrefs(this).mode != WlMode.BOX) {      // режим сменили, пока ждали паузу
-            boxWanted = false
-            failStart()
-            return
-        }
-        startBox()
-    }
-
-    /** Сокет к серверу данных бокса готов (нить main). Занято/выключено — закрываем. */
-    private fun onBoxSocket(from: com.yegorkapomidorka.headswap.link.box.BoxConnector, sock: java.net.Socket) {
-        if (box !== from || stopRequested || session != null) {
-            try { sock.close() } catch (_: Exception) {}
-            from.release()
-            if (box === from) box = null
-            return
-        }
-        val peer = sock.inetAddress?.hostAddress ?: "бокс"
-        val transport = try {
-            StreamTransport(sock.getInputStream(), sock.getOutputStream(), TransportCaps.USB_TCP, "Бокс $peer", closeFd = { sock.close() })
-        } catch (e: java.io.IOException) {
-            AppLog.i("режим бокса: сокет отвалился до старта: ${e.message}")
-            try { sock.close() } catch (_: Exception) {}
-            box = null; from.release()
-            boxFails++
-            scheduleBoxRearm(afterSession = false)
-            return
-        }
-        CarLifeState.wireless = getString(R.string.box_connected, peer)
-        CarLifeState.wlStage = WlStage.LINK      // UP - когда ГУ заговорит (CarLifeSession, HU_PROTOCOL_VERSION)
-        boxFails = 0
-        startSession(transport)
-        if (session == null) {
-            // сессия не стартовала (рабочий стол не активирован, мост не поднялся): повтор упрётся в то же, бокс выключаем
-            stopBox("нет сессии")
-            boxWanted = false
-            CarLifeState.wlStage = WlStage.OFF
-            failStart()
-        }
-    }
-
-    /** Подключение или сессия бокса кончились (Стоп, конец сессии, уничтожение). Отпускаем сеть бокса; [boxWanted] не трогаем. */
-    private fun stopBox(why: String) {
-        val c = box ?: return
-        box = null
-        c.cancel()
-        c.release()
-        WLog.ev(WLog.TCP, "box-stop", "why" to why)
     }
 
     /** Стик подключился (нить main). Занято или режим уже выключен: сокет закрываем. */
@@ -906,7 +746,7 @@ class BridgeService : Service() {
 
     /** ACL_DISCONNECTED выбранной машины: гасим не сразу (всплески ACL у ГУ), а через [AUTO_OFF_DEBOUNCE_MS]. */
     private fun onCarAutoOff() {
-        if (session == null && host == null && !linkWaiting && !wifiBMode && dongle == null && !boxOn) {
+        if (session == null && host == null && !linkWaiting && !wifiBMode && dongle == null) {
             // сервис поднят с нуля только ради отбоя (процесс убит, ресивер дошёл до пустого сервиса): гасить нечего
             autoMode = false
             finish()
@@ -955,12 +795,12 @@ class BridgeService : Service() {
     private fun usbToAir() {
         usbToAirPending = false
         if (session != null || wifiBMode || !autoMode || stopRequested) {
-            if (session == null && host == null && !linkWaiting && !wifiBMode && dongle == null && !boxOn) finish()
+            if (session == null && host == null && !linkWaiting && !wifiBMode && dongle == null) finish()
             return
         }
         if (getSystemService(UsbManager::class.java).accessoryList?.isNotEmpty() == true) {
             WLog.ev(WLog.LINK, "usb-to-air", "skip" to "кабель на месте")
-            if (session == null && host == null && dongle == null && !boxOn) finish()
+            if (session == null && host == null && dongle == null) finish()
             return
         }
         WLog.ev(WLog.LINK, "usb-to-air")
@@ -1184,86 +1024,15 @@ class BridgeService : Service() {
         cancelBtHint()
         CarLifeState.accessory = transport.label
         CarLifeState.wirelessSession = transport.caps.kind == TransportCaps.TCP6.kind
-        if (CarLifeState.wirelessSession) CarLifeState.wlStage = WlStage.UP      // 6/6: ГУ уже подключилась (бокс - см. onBoxSocket)
+        if (CarLifeState.wirelessSession) CarLifeState.wlStage = WlStage.UP
         if (transport.caps.kind != TransportCaps.TCP6.kind) WLog.begin(transport.caps.kind)
 
-        // режим моста снимается на подключение; DESKTOP на Android ниже 13 трактуется как Android Auto
-        val wantedMode = BridgeMode.effective(AaPrefs(this).bridgeMode, Build.VERSION.SDK_INT)
-        if (wantedMode == BridgeMode.DESKTOP && desktopNotActivated(transport)) return
-        reconcileHostMode(wantedMode)
-        sessionMode = wantedMode
-        DexState.desktopSession = wantedMode == BridgeMode.DESKTOP
-        if (wantedMode == BridgeMode.DESKTOP) {
-            startDesktopSession(transport)
-            return
-        }
-
-        val aaPrefs = AaPrefs(this)
-        val screenOn = getSystemService(PowerManager::class.java).isInteractive
-        val cfg = SessionConfig(
-            screenOn, aaPrefs.micVrStatus, aaPrefs.fpsSetting,
-            metaMusic = aaPrefs.metaMusic, metaArt16k = aaPrefs.metaArt16k, metaNavi = aaPrefs.metaNavi, naviField6 = aaPrefs.naviField6,
-        )
-        MetaRelay.PROGRESS_UNIT = if (aaPrefs.progressSeconds) 1 else 1000
-        applyVideoTime(aaPrefs)
-
-        // AA-сессия к серверу ГУ на 127.0.0.1:5277 живёт на уровне сервиса (BridgeHost), а не этой USB-сессии
-        var h = host
-        // режим фиксируется на подключение (SDR уже ушёл). Сервер ГУ одноразовый, а перезапустить его теперь некому
-        // (службы спецвозможностей нет), поэтому живую AA с другой геометрией или DPI не закрываем: работаем со старым режимом
-        val chosenGeometry = aaPrefs.videoGeometry
-        val wantMode = chosenGeometry.effective(aaPrefs.transcode)
-        val wantDensity = aaPrefs.aaDensity
-        if (h != null && !h.isDead && h.core.videoMode != wantMode) {
-            AppLog.i("BRIDGE: видео-режим/DPI сменился (${h.core.videoMode.label} -> ${wantMode.label}), применится после перезапуска сервера ГУ")
-        } else if (h != null && !h.isDead && h.core.densityOverride != wantDensity) {
-            AppLog.i("BRIDGE: видео-режим/DPI сменился (DPI ${h.core.densityOverride} -> $wantDensity, 0 = авто), применится после перезапуска сервера ГУ")
-        }
-        if (h == null || h.isDead) {
-            h = createHost(aaPrefs, chosenGeometry, wantMode, wantDensity, previous = h)
-            host = h
-            if (h == null) {
-                // нет сертификата head unit или мост не собрался: причина уже в AaState.setupError, USB-сессию не открываем
-                transport.close()
-                CarLifeState.status = AaState.setupError ?: "мост не стартовал"
-                failStart()
-                return
-            }
-        } else {
-            AppLog.i("BRIDGE: AA-хост уже есть, переиспользую (grace=${h.isInGrace})")
-        }
-        // перекодирование - по настройке; прямой проброс по воздуху тоже разрешён: битрейт AA не регулируется, ГУ восстанавливается
-        // нашим IDR. Режим хоста не трогаем (без перекодирования он уже R720, его можно перекодировать), хост не пересоздаём:
-        // сервер AA одноразовый. Старый режим живого хоста с кропом (WIDE*, R1024) в passthrough живёт только с SPS-кропом (h529):
-        // если область масштабируется (WIDE_976, своё с растяжением) - перекодирование.
-        val hostMode = h.core.videoMode
-        val transcode = aaPrefs.transcode || (hostMode.needsTranscode && !hostMode.spsCropable)
-        if (h.core.transcodeEnabled != transcode) {
-            AppLog.i("BRIDGE видео: ${if (transcode) "перекодирование включаю принудительно (режим хоста ${h.core.videoMode.label})" else "возвращаю passthrough по настройке"}")
-            h.core.transcodeEnabled = transcode
-        }
-        if (!transcode && transport.caps == TransportCaps.TCP6) AppLog.i("BRIDGE видео: воздух, прямой проброс${if (aaPrefs.ownIdr) " со своим IDR" else ""} (битрейт не регулируется)")
-        // свой IDR только в passthrough: при перекодировании его нет; выключается галкой для разработчиков
-        val spliceMs = if (transcode || !aaPrefs.ownIdr) 0L else IDR_SPLICE_MS
-        if (h.core.spliceMs != spliceMs) {
-            AppLog.i("BRIDGE свой IDR в passthrough: ${if (spliceMs > 0) "раз в $spliceMs мс" else if (transcode) "выключен (перекодирование)" else "выключен в настройках для разработчиков"}")
-            h.core.spliceMs = spliceMs
-        }
-        h.core.carVwId = aaPrefs.carPreset == CarPreset.VW_ID_UNYX
-        h.core.videoLimitedRange = DexPrefs(this).effectiveLimitedRange(aaPrefs.carPreset)
-        h.core.crvDesktopPacing = aaPrefs.carPreset?.settings?.crvDesktopPacing == true
-        h.core.phoneAssistant = null   // режим AA: кнопка голоса идёт в AA
-        DesktopKeys.voiceStatus = null
-        acquireSessionWakeLocks()
-        CarLifeState.running = true
-        stopRequested = false
-
-        val sref = arrayOfNulls<CarLifeSession>(1)
-        val s = CarLifeSession(transport, cfg, h.core, PhoneThermal(this), PhoneCalls(this, aaPrefs.callsToHu), onHuSize = { w, hh -> aaPrefs.saveHuSize(w, hh) }) { reason -> main.post { onSessionClosed(sref[0]!!, reason) } }
-        sref[0] = s
-        session = s
-        s.start()
-        h.onUsbSessionStarted()
+        // D-STREAM: only the independent display source is permitted.
+        if (desktopNotActivated(transport)) return
+        reconcileHostMode(BridgeMode.DESKTOP)
+        sessionMode = BridgeMode.DESKTOP
+        DexState.desktopSession = true
+        startDesktopSession(transport)
     }
 
     /**
@@ -1327,7 +1096,6 @@ class BridgeService : Service() {
         val screenOn = getSystemService(PowerManager::class.java).isInteractive
         val cfg = SessionConfig(
             screenOn, false, dexPrefs.desktopFps,
-            // ПРОБНИК: навигация из теневой AA-сессии (AaShadowNav), без неё подписку ГУ просто никто не кормит.
             // Музыку кормит DesktopMediaMeta из MediaSession (h1054); с false MEDIA_INFO резался в sendMediaInfo
             metaMusic = aaPrefs.metaMusic, metaArt16k = aaPrefs.metaArt16k, metaNavi = aaPrefs.metaNavi, naviField6 = aaPrefs.naviField6, desktopVideo = desktopVideo,
         )
@@ -1390,7 +1158,6 @@ class BridgeService : Service() {
         return try {
             AaState.setupError = null
             AaState.reset()
-            AaState.cert = getString(R.string.desk_cert_na)
             AaState.status = "рабочий стол: подключение"
             val log = { line: String, ui: Boolean -> AppLog.i(line, ui) }
             val core = recoveredCore ?: AaBridgeCore(
@@ -1411,16 +1178,7 @@ class BridgeService : Service() {
             core.railToggle = { hide -> DesktopKeys.rail?.setHidden(hide) }
             DesktopNavHints.target = core   // подсказки навигатора рабочего стола (свой хост Car App, теневая AA) в MetaRelay
             com.yegorkapomidorka.headswap.dex.DesktopMediaMeta.start(this, core)   // трек плеера телефона на приборку (h1054)
-            // в машине adb нет: стартуем вместе с рабочим столом; у навигатора выключены подсказки на приборке - AA не трогаем (h800).
-            // Действующий навигатор как у лаунчера: сохранённый, пока установлен, иначе первый известный (LauncherModel.init
-            // зовётся один раз на процесс - на вторую сессию рабочего стола его applyShadowNav не придёт)
-            val lp = com.yegorkapomidorka.headswap.launcher.LauncherPrefs(this)
-            val pick = com.yegorkapomidorka.headswap.launcher.NavigatorPick
-            val arabic = AppLocale.usesGlobalApps(this)
-            val chinese = AppLocale.usesChineseApps(this)
-            val installed = pick.known(arabic, chinese).filterTo(HashSet()) { packageManager.getLaunchIntentForPackage(it) != null }
-            if (pick.shadowWanted(aaPrefs.metaNavi, pick.effective(lp.navigator, installed, arabic, chinese), lp::navHints)) AaShadowNav.start(this)
-            else if (aaPrefs.metaNavi) AppLog.i("SHADOWNAV не стартую: у навигатора выключены подсказки на приборке", false)
+            // Navigation metadata must come from independent sources, never AA.
             core.mediaChunkProvider = { aaPrefs.mediaChunk }   // в DESKTOP тоже: иначе настройки пакета/частоты музыки не действуют
             core.musicRateProvider = { aaPrefs.musicRate }
             core.voiceChunkProvider = { aaPrefs.voiceChunk }
@@ -1507,7 +1265,6 @@ class BridgeService : Service() {
     private fun onDesktopHostTornDown(owner: BridgeHost) {
         if (host === owner) host = null
         AppLog.i("DEX: источник закрыт")
-        AaShadowNav.stop()
         CarAppHost.stop()
         DesktopNavHints.target = null
         com.yegorkapomidorka.headswap.dex.DesktopMediaMeta.stop()
@@ -1520,7 +1277,7 @@ class BridgeService : Service() {
             DexState.status = getString(R.string.desk_recovering, recovery.attempt.number)
             main.postDelayed({ recoverDesktop(recovery) }, recovery.attempt.delayMs)
         }
-        if (session == null && host == null && !linkWaiting && !wifiBMode && !usbToAirPending && dongle == null && !boxOn) finish()
+        if (session == null && host == null && !linkWaiting && !wifiBMode && !usbToAirPending && dongle == null) finish()
     }
 
     private fun recoverDesktop(recovery: Recovery) {
@@ -1575,83 +1332,6 @@ class BridgeService : Service() {
         AppLog.i("видео: time пакета в ${if (CarLifeSession.VIDEO_TIME_MS) "мс" else "секундах"}")
     }
 
-    private fun createHost(aaPrefs: AaPrefs, chosen: VideoGeometry, mode: VideoGeometry, densityOverride: Int, previous: BridgeHost?): BridgeHost? {
-        return try {
-            AaShadowNav.stop()      // ПРОБНИК: одноразовый сервер 5277 нужен самому мосту AA
-            val loaded = AaCreds.load(this, aaPrefs.certSet)
-            AaState.setupError = null
-            AaState.reset()
-            AaState.cert = loaded.creds.certSet + if (loaded.error != null) " (ОТКАТ с ${loaded.requested})" else ""
-            AaState.status = "мост: старт"
-            val log = { line: String, ui: Boolean -> AppLog.i(line, ui) }
-            val core = AaBridgeCore(
-                log,
-                clockUs = { SystemClock.elapsedRealtimeNanos() / 1_000 },
-                connectingText = getString(R.string.aa_ph_connecting),
-                waitingText = getString(R.string.aa_ph_wait_frame),
-                disconnectedText = getString(R.string.aa_ph_lost),
-                startServerText = getString(R.string.aa_ph_start_server),
-            )
-            core.micModeProvider = { aaPrefs.micMode }
-            val audio = getSystemService(AudioManager::class.java)
-            core.phoneCallProvider = {
-                when (audio?.mode) {
-                    AudioManager.MODE_RINGTONE -> PhoneCall.RINGING
-                    AudioManager.MODE_IN_CALL -> PhoneCall.ACTIVE
-                    else -> PhoneCall.IDLE                  // IN_COMMUNICATION не берём: так же выглядит голос ассистента
-                }
-            }
-            core.musicRateProvider = { aaPrefs.musicRate }
-            core.mediaChunkProvider = { aaPrefs.mediaChunk }
-            core.voiceChunkProvider = { aaPrefs.voiceChunk }
-            core.ttsPrerollProvider = { aaPrefs.ttsPreroll }
-            core.navChannelProvider = { aaPrefs.navChannel }
-            core.touchDecimationProvider = { aaPrefs.touchDecimation }
-            core.dupDownFilterProvider = { aaPrefs.dupDownFilter }
-            core.phoneMic = PhoneMicCapture(applicationContext)
-            core.usbAudioEnabled = aaPrefs.usbAudio
-            EqLive.settings = aaPrefs.eq
-            core.transcodeEnabled = aaPrefs.transcode
-            core.refDecoderFactory = { sink -> RefDecoder(sink) { AppLog.i(it, false) } }
-            core.videoMode = mode
-            core.densityOverride = densityOverride
-            // h529: поля справа/снизу только для SPS-кропа в прямом проброске; транскодер режет центр
-            val bottom = !aaPrefs.transcode && mode.spsCropable
-            core.marginsAtBottom = bottom
-            if (bottom) AppLog.i("BRIDGE SPS-кроп: поля ${mode.marginW} px справа и ${mode.marginH} px снизу (ui_config.margins), интерфейс в левом верхнем углу")
-            core.expectFeatureConfig = true
-            if (chosen != mode) AppLog.i("BRIDGE видео-режим ${chosen.label} недоступен без перекодирования, использую ${mode.label}")
-            // аудио-синки (MEDIA/SPEECH) объявляются в момент запроса телефона, когда уже известно решение по звуку
-            val conn = AaConnector(
-                core, loaded.creds, log,
-                options = { AapOptions(sdProvider = { mode.sdOptions(fullAudio = core.audioViaUsb, densityOverride = densityOverride, carMake = aaPrefs.carMake, marginsAtBottom = bottom) }) },
-            )
-            AppLog.i("BRIDGE звук по USB: ${if (aaPrefs.usbAudio) "включён (решение по FEATURE_CONFIG ГУ)" else "выключен в UI"}")
-            AppLog.i("BRIDGE: AA cert=${loaded.creds.certSet}, grace=${BridgeHost.GRACE_MS} мс")
-            val ref = arrayOfNulls<BridgeHost>(1)
-            val h = BridgeHost(core, conn, scheduler, log, previous = previous, onTornDown = {
-                main.post {
-                    core.dispose()      // режим AA ядро не переиспользует: новый хост = новое ядро
-                    if (host === ref[0]) host = null
-                    AppLog.i("BRIDGE: AA закрыта полностью")
-                    if (session == null && host == null && !linkWaiting && !wifiBMode && !usbToAirPending && dongle == null && !boxOn) finish()
-                }
-            })
-            ref[0] = h
-            h
-        } catch (e: AaCertsMissingException) {
-            AppLog.e("BRIDGE не стартовал: нет сертификата head unit", e)
-            AaState.setupError = e.message
-            AaState.status = "ошибка: нет сертификата"
-            null
-        } catch (e: Throwable) {
-            AppLog.e("BRIDGE не стартовал (сертификаты AA)", e)
-            AaState.setupError = getString(R.string.svc_bridge_failed, "${e.javaClass.simpleName}: ${e.message}")
-            AaState.status = "ошибка: мост не стартовал"
-            null
-        }
-    }
-
     /**
      * Foreground-тип connectedDevice; microphone добавляем, только если есть RECORD_AUDIO и микрофон телефона
      * вообще может понадобиться (режим не «машина»): иначе SecurityException. Из фона Android 14+ тип microphone
@@ -1678,7 +1358,7 @@ class BridgeService : Service() {
 
     /** Старт не удался: если жив AA-хост (идёт grace), сервис не гасим, иначе finish. */
     private fun failStart() {
-        if (linkWaiting || dongle != null || boxOn) return      // идёт ожидание машины по воздуху, свистка или бокса: сервис нужен
+        if (linkWaiting || dongle != null) return      // идёт ожидание машины по воздуху, свистка или бокса: сервис нужен
         val h = host
         if (h != null && !h.isDead) return
         if (h == null) finish()
@@ -1714,15 +1394,9 @@ class BridgeService : Service() {
             main.postDelayed(usbToAirTick, USB_TO_AIR_MS)
             WLog.ev(WLog.LINK, "usb-to-air-armed", "ms" to USB_TO_AIR_MS)
         }
-        // бокс: коннектор сессии отпускаем (раньше поле жило до finish, и следующий startBox отвечал «уже иду»);
-        // в режиме BOX переподключаемся сами
-        val wasBox = box != null
-        stopBox("сессия закрыта")
-        if (boxWanted && !stopRequested) scheduleBoxRearm(afterSession = true)
-        else if (wasBox) CarLifeState.wlStage = WlStage.OFF
         val h = host
         if (h == null) {
-            if ((!wifiBMode && !usbToAirPending && dongle == null && !boxOn) || stopRequested) finish()
+            if ((!wifiBMode && !usbToAirPending && dongle == null) || stopRequested) finish()
         } else {
             // обрыв USB: CarLife закрыт, AA держим graceMs (или закрываем сразу, если Стоп)
             h.onUsbSessionClosed(immediate = stopRequested)
@@ -1764,9 +1438,7 @@ class BridgeService : Service() {
 
     private fun finish() {
         stopDongle("finish")
-        boxWanted = false
-        main.removeCallbacks(boxRearmTick)
-        stopBox("finish")
+
         CarLifeState.wlStage = WlStage.OFF
         if (desktopUsed) cancelDesktopRecovery()
         stopCarNet(CarNetEvent.STOP, "finish")
@@ -1787,12 +1459,11 @@ class BridgeService : Service() {
         cancelAutoOff()
         cancelHint()
         stopCarNet(CarNetEvent.DESTROY, "destroy")
-        boxWanted = false
-        main.removeCallbacks(boxRearmTick)
+
         CarLifeState.wlStage = WlStage.OFF
         pendingTcp6?.abort()
         stopDongle("сервис уничтожен")
-        stopBox("сервис уничтожен")
+
         btProbe.stop("сервис уничтожен")
         audioDiag.stop()
         audioDiag.onSpeech = null

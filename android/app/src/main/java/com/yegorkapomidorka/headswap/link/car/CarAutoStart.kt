@@ -37,11 +37,8 @@ object CarAutoStart {
         if (!BuildConfig.WIRELESS_BETA) return
         val prefs = WlModePrefs(context)
         val car = CarProfile(context)
-        if (WlPolicy.boxOpenStart(prefs.mode, car.isSet, BridgeService.alive, prefs.boxMuted)) {
-            if (!permissionsGranted(context)) return
-            WLog.ev(WLog.TRIGGER, "box-auto-open")
-            send(context, BridgeService.ACTION_BOX_AUTO)
-        } else if (WlPolicy.carOpenCheck(prefs.mode, car.isSet, BridgeService.alive, prefs.carMuted)) {
+        if (prefs.mode == WlMode.BOX) return
+        if (WlPolicy.carOpenCheck(prefs.mode, car.isSet, BridgeService.alive, prefs.carMuted)) {
             // BLUETOOTH_CONNECT проверяет сам CarBtState (без него near=false); вход в Wi-Fi машины для старта ожидания не нужен
             val app = context.applicationContext
             CarBtState.check(app, car.btMac) { near ->

@@ -140,28 +140,12 @@ object NavigatorPick {
     /** Машинная часть только с подпиской Яндекс Плюс (у Карт тот же NavigationCarAppService, что у Навигатора). */
     fun needsPlus(pkg: String?): Boolean = pkg == YANDEX_NAVI || pkg == YANDEX_MAPS
 
-    /**
-     * «Подсказки на приборке» по умолчанию (h800, ADR 0028). Вкл - машинная часть на своём хосте Car App или теневая AA;
-     * выкл - навигатор окном, как на телефоне. По умолчанию выкл у всех (Егор 05.11): окно работает без Плюса и без AA.
-     */
+    /** Independent navigation defaults to the embedded phone application. */
     @Suppress("UNUSED_PARAMETER")
     fun hintsDefault(pkg: String): Boolean = false
 
-    /**
-     * Подсказок на приборке нет совсем - только окно (h1003, стенд 09.11). Waze: свой хост Car App не пускает (HostValidator
-     * со списком подписей gearhead, TEMPLATE_RENDERER засчитывает лишь на AAOS), а при теневой AA телефонный Waze уходит
-     * в режим «на экране машины» - список манёвров без карты, и манёвров в AA не шлёт (навигатор AA - Google Карты).
-     * Amap и Amap Auto: машинной части Car App у них нет, без тумблера наш хост Car App их и не пробует.
-     */
-    fun noHints(pkg: String?): Boolean = pkg == WAZE || pkg == AMAP || pkg == AMAP_AUTO
-
-    /**
-     * Теневая AA нужна только Google Картам с включёнными подсказками: свой хост Car App они не пускают, а манёвры AA
-     * отдаёт лишь своему навигатору. Яндекс и 2ГИС шлют подсказки через наш хост, им теневая AA только стучится в 5277
-     * (h1041: 39 таймаутов за 10 минут). Навигатор не выбран - не держим.
-     */
-    fun shadowWanted(metaNavi: Boolean, navPkg: String?, hints: (String) -> Boolean): Boolean =
-        metaNavi && navPkg == GOOGLE_MAPS && hints(navPkg)
+    /** These apps have no supported independent Car App hints path. */
+    fun noHints(pkg: String?): Boolean = pkg == GOOGLE_MAPS || pkg == WAZE || pkg == AMAP || pkg == AMAP_AUTO
 
     fun defaultFor(installed: Set<String>, arabic: Boolean = false, chinese: Boolean = false): String? =
         known(arabic, chinese).firstOrNull { it in installed }

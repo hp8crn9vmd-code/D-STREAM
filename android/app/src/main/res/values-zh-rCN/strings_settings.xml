@@ -42,10 +42,9 @@
     <string name="set_transcode_plus">+ 更稳定，兼容任何车机</string>
     <string name="set_transcode_minus">− 增加手机负载、耗电，延迟增加约 60 毫秒</string>
     <string name="set_direct_title">直通</string>
-    <string name="set_direct_desc">Android Auto 的视频原样传给车机。宽屏画面由车机自行裁切。</string>
+    <string name="set_direct_desc">视频无需二次编码即可传输到车机。裁切方式取决于车机。</string>
     <string name="set_direct_plus">+ 延迟更低，发热和耗电更少</string>
     <string name="set_direct_minus">− 无法调整帧率</string>
-    <string name="set_direct_desktop_desc">在“自带桌面”模式下，手机只捕获并编码一次桌面；这不是 Android Auto 转码。</string>
     <string name="set_desktop_single_encode_title">单次屏幕编码</string>
     <string name="set_desktop_fps_title">桌面帧率</string>
     <string name="set_desktop_fps_note">下次连接时生效。“自动”会选择 30 fps，除非车机要求更低。</string>
@@ -65,8 +64,8 @@
     <string name="set_music_rate_note">采样率越低，USB 链路和性能较弱的车机负担越小，但音质也越低。自动：48 kHz，现代 CN7 车机使用 32 kHz。下次连接时生效。</string>
     <string name="set_fps">帧率</string>
     <string name="set_fps_note">下次连接时生效。直通模式下无法更改帧率。</string>
-    <string name="set_fps_direct">直通模式下，帧率由 Android Auto 决定</string>
-    <string name="set_aa_density">Android Auto 界面缩放</string>
+    <string name="set_fps_direct">直通模式下，帧率由视频源决定。</string>
+    <string name="set_aa_density">界面缩放</string>
     <string name="set_aa_density_auto">自动 · %1$d dpi</string>
     <string name="set_aa_density_manual">%1$d dpi</string>
     <string name="set_aa_density_auto_sub">按分辨率自动设置</string>
@@ -74,7 +73,7 @@
     <string name="set_aa_density_reset">自动</string>
     <string name="set_aa_density_smaller">更小</string>
     <string name="set_aa_density_larger">更大</string>
-    <string name="set_aa_density_note">dpi 越高，界面越大。下次连接时生效。dpi 过高时，Android Auto 可能会切换布局：由分屏变为单列。</string>
+    <string name="set_aa_density_note">DPI 越高，界面越大。更改将在下次连接时生效。</string>
     <string name="set_sum_density">%1$d dpi</string>
 
     <string name="set_cert">车机证书</string>
@@ -112,10 +111,7 @@
     <string name="apps_aabrowser_desc">在车机上全屏使用浏览器</string>
     <string name="apps_aabrowser_req">Android 15+</string>
     <string name="apps_unsupported">此手机无法使用：需要 Android 15 或更高版本。</string>
-    <string name="apps_hint_title">应用没有显示在 Android Auto 中？</string>
     <string name="apps_title">观看视频的应用</string>
-    <string name="apps_hint_step1">在 Android Auto 中开启“未知来源”</string>
-    <string name="apps_hint_step2">汽车品牌设为“不选品牌”</string>
     <string name="bm_banner_on">桌面已激活</string>
     <string name="bm_banner_off">桌面未激活</string>
     <string name="set_mode">模式</string>
@@ -161,7 +157,7 @@
     <string name="mrate_22">22 kHz</string>
 
     <!-- 音乐数据包大小（MediaChunk） -->
-    <string name="mchunk_auto">与 Android Auto 发送的一致</string>
+    <string name="mchunk_auto">自动（源缓冲区）</string>
     <string name="mchunk_4096">4096 B</string>
     <string name="mchunk_2560">2560 B（与百度一致）</string>
     <string name="mchunk_2048">2048 B</string>
@@ -247,7 +243,6 @@
     <string name="wl_box_s4">选择盒子</string>
     <string name="wl_box_supported">支持的盒子：“Wired to Wireless 2 in 1”（smartBox），Anyka AK3918AN 处理器，5 GHz Wi-Fi。其他处理器的盒子刷机工具不会处理。</string>
     <string name="wl_box_buy">在 AliExpress 购买</string>
-    <string name="wl_box_aa_hint">AA 模式：在 Android Auto 设置中点 ⋮，开启“无线 Android Auto” ›</string>
     <string name="wl_box_pick">选择盒子</string>
     <string name="wl_forget">忽略</string>
     <string name="wl_row_car">已记住车辆</string>
@@ -325,7 +320,6 @@
 
     <!-- 桥接模式：Android Auto / Headswap Desktop（SettingsSection.MODE） -->
     <string name="bm_title">模式</string>
-    <string name="bm_aa_note">车机显示手机上的 Android Auto。</string>
     <string name="bm_own_launcher">自带桌面</string>
     <string name="bm_launcher_title">选择桌面</string>
     <string name="bm_hide_recents_title">在最近任务中隐藏 Headswap</string>

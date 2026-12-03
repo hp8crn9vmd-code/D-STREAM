@@ -20,7 +20,7 @@
     <string name="dev_meta_art16k_sub">للوحات العدادات التي لا تعرض الغلاف (مثل Honda CR-V 2026، SEMIDRIVE X9). جودة أقل على شاشة السيارة</string>
 
     <string name="dev_section_music_chunk">حجم حزمة الموسيقى (تجريبي)</string>
-    <string name="dev_music_chunk_note">كلما صغر الحجم صغرت الذاكرة المؤقتة في شاشة السيارة وزادت الحزم عبر USB. إذا تقطّع الصوت، فارجع إلى «كما يرسله Android Auto»</string>
+    <string name="dev_music_chunk_note">الحزم الأصغر تقلل حجم المخزن المؤقت في شاشة السيارة وتزيد عدد حزم USB. عند تقطع الصوت، اختر الوضع التلقائي.</string>
     <string name="dev_section_voice_chunk">حجم حزمة الصوت (تجريبي)</string>
     <string name="dev_voice_chunk_note">ردود المساعد وتنبيهات الملاحة. تلقائي: 1024 B على VW CNS2 Delphi، وفي غيره كما يرسله AA</string>
     <string name="dev_section_tts_preroll">صمت قبل التنبيه (تجريبي)</string>

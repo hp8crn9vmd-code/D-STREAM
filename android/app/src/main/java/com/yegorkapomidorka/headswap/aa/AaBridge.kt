@@ -100,7 +100,7 @@ private object NoLink : CarlifeLink {
 enum class PhoneCall { IDLE, RINGING, ACTIVE }
 
 /**
- * Логика моста AA -> CarLife без Android и сокетов: приём видео от AA как AaVideoSink, правила первого
+ * Логика моста AA -> CarLife без Android и сокетов: приём видео от AA как DisplayVideoSink, правила первого
  * сообщения для CarLife (SPS+PPS+IDR в одном), переключение заглушка/AA, маппинг тачей, запрос ключевого кадра.
  */
 class AaBridgeCore(
@@ -114,10 +114,10 @@ class AaBridgeCore(
     private val disconnectedText: String = TEXT_AA_LOST,
     /** «Запустите сервер ГУ» на заглушке; в приложении из ресурсов (язык интерфейса), в тестах константа. */
     val startServerText: String = TEXT_START_SERVER,
-) : AaVideoSink, AaAudioSink, AaMicSink, AaMetaSink, TranscodeOutput, RefPictureSink {
+) : DisplayVideoSink, AaAudioSink, AaMicSink, AaMetaSink, TranscodeOutput, RefPictureSink {
     enum class Source { PLACEHOLDER, AA }
 
-    @Volatile var peer: AaPeer? = null
+    @Volatile var peer: DisplayInputPeer? = null
         set(v) {
             synchronized(touchLock) {
                 field = v
@@ -995,7 +995,7 @@ class AaBridgeCore(
         }
     }
 
-    private fun sendPauseKey(p: AaPeer) {
+    private fun sendPauseKey(p: DisplayInputPeer) {
         lastPauseKeyMs = clockMs()
         p.sendKey(KEYCODE_MEDIA_PAUSE)
     }
@@ -1398,7 +1398,7 @@ class AaBridgeCore(
     private fun dispatchTouch(action: Int, x: Int, y: Int, px: Int, py: Int) = synchronized(touchLock) {
         val act = action and 0xFF
         val idx = action ushr 8
-        if (act == AapMessages.TOUCH_DOWN || act == AapMessages.TOUCH_POINTER_DOWN) lastUserInputMs = clockMs()
+        if (act == SharedMediaInput.TOUCH_DOWN || act == SharedMediaInput.TOUCH_POINTER_DOWN) lastUserInputMs = clockMs()
         val name = if (desktopInputEnabled && act == 3) "CANCEL" else TOUCH_NAMES[act]
         if (name == null) {
             log("BRIDGE тач action=$action x=$x y=$y не передаю (нет аналога в AA)", false)
@@ -1416,7 +1416,7 @@ class AaBridgeCore(
                 if (fingers.isNotEmpty()) sendFingers(p, act, 0, name)
                 fingers.clear()
             }
-            AapMessages.TOUCH_DOWN -> {
+            SharedMediaInput.TOUCH_DOWN -> {
                 // Vezel шлёт каждый DOWN дважды через 1-25 мс; в Desktop дубль становится CANCEL+DOWN = двойной тап
                 val now = clockMs()
                 if (huHondaVezel && desktopInputEnabled && isDuplicateDown(fingers.singleOrNull()?.let { it.x to it.y },
@@ -1430,13 +1430,13 @@ class AaBridgeCore(
                 fingers.add(Finger(0, x, y))
                 sendFingers(p, act, 0, name)
             }
-            AapMessages.TOUCH_MOVE -> {
+            SharedMediaInput.TOUCH_MOVE -> {
                 if (fingers.isEmpty()) fingers.add(Finger(0, x, y))   // DOWN потерян: как раньше, один палец id 0
                 fingers[0].set(x, y)
                 if (fingers.size > 1 && second) fingers[1].set(px, py)
                 sendFingers(p, act, 0, name)
             }
-            AapMessages.TOUCH_POINTER_DOWN -> {
+            SharedMediaInput.TOUCH_POINTER_DOWN -> {
                 if (fingers.size >= 2 || idx > 1) {
                     log("BRIDGE тач $name action=$action: больше двух пальцев не передаю", false)
                     return@synchronized
@@ -1449,7 +1449,7 @@ class AaBridgeCore(
                 if (second) fingers[1].set(px, py) else if (fingers[1] === fresh) fresh.set(x, y)
                 sendFingers(p, act, pos, name)
             }
-            AapMessages.TOUCH_POINTER_UP -> {
+            SharedMediaInput.TOUCH_POINTER_UP -> {
                 if (fingers.size < 2 || idx > 1) {
                     log("BRIDGE тач $name action=$action: пальцев ${fingers.size}, не передаю", false)
                     return@synchronized
@@ -1461,7 +1461,7 @@ class AaBridgeCore(
             }
             else -> {                                              // UP последнего пальца
                 if (fingers.size > 1) {                            // POINTER_UP потерян: сначала снимаем второй палец
-                    sendFingers(p, AapMessages.TOUCH_POINTER_UP, 1, "POINTER_UP")
+                    sendFingers(p, SharedMediaInput.TOUCH_POINTER_UP, 1, "POINTER_UP")
                     fingers.removeAt(1)
                 }
                 if (fingers.isEmpty()) fingers.add(Finger(0, x, y))
@@ -1473,13 +1473,13 @@ class AaBridgeCore(
     }
 
     /** Все активные пальцы -> AA одним событием; лог как до мультитача для одного пальца. */
-    private fun sendFingers(p: AaPeer, act: Int, index: Int, name: String) {
+    private fun sendFingers(p: DisplayInputPeer, act: Int, index: Int, name: String) {
         val mode = videoMode
         val points = fingers.map { f ->
             val (ax, ay) = mode.mapTouch(f.x, f.y)
             TouchPoint(f.id, ax, ay)
         }
-        val ui = act != AapMessages.TOUCH_MOVE
+        val ui = act != SharedMediaInput.TOUCH_MOVE
         if (points.size == 1) {
             val f = fingers[0]
             val a = points[0]
@@ -1660,8 +1660,8 @@ class AaBridgeCore(
 
     // --- звук AA ---
     private fun carlifeChannel(aaChan: Int): Int? = when (aaChan) {
-        AapMessages.CH_AUDIO_MEDIA -> CarlifeAudio.CH_MEDIA
-        AapMessages.CH_AUDIO_SPEECH -> CarlifeAudio.CH_TTS      // навигационные подсказки / голос
+        SharedMediaInput.CH_AUDIO_MEDIA -> CarlifeAudio.CH_MEDIA
+        SharedMediaInput.CH_AUDIO_SPEECH -> CarlifeAudio.CH_TTS      // навигационные подсказки / голос
         else -> null                                              // SYSTEM (5): сигналы AA на ГУ не шлём
     }
 
@@ -1669,7 +1669,7 @@ class AaBridgeCore(
 
     @Synchronized
     override fun onAudioStart(chan: Int) {
-        log("BRIDGE AA audio START ch$chan (${AapMessages.channelName(chan)}) -> CarLife ${carlifeChannel(chan)?.let { chName(it) } ?: "не пересылается"}", true)
+        log("BRIDGE AA audio START ch$chan (${SharedMediaInput.channelName(chan)}) -> CarLife ${carlifeChannel(chan)?.let { chName(it) } ?: "не пересылается"}", true)
         if (carlifeChannel(chan) == CarlifeAudio.CH_MEDIA) releaseHuPause("AA MEDIA START")
         if (carlifeChannel(chan) == CarlifeAudio.CH_TTS) ttsPendingStop = false
         if (carlifeChannel(chan) == CarlifeAudio.CH_TTS && ttsStopTimer.cancel()) {
@@ -3435,8 +3435,8 @@ class AaBridgeCore(
 
         /** action&255 TOUCH_ACTION, которые уходят в AA (у AA те же коды PointerAction). */
         private val TOUCH_NAMES = mapOf(
-            AapMessages.TOUCH_DOWN to "DOWN", AapMessages.TOUCH_UP to "UP", AapMessages.TOUCH_MOVE to "MOVE",
-            AapMessages.TOUCH_POINTER_DOWN to "POINTER_DOWN", AapMessages.TOUCH_POINTER_UP to "POINTER_UP",
+            SharedMediaInput.TOUCH_DOWN to "DOWN", SharedMediaInput.TOUCH_UP to "UP", SharedMediaInput.TOUCH_MOVE to "MOVE",
+            SharedMediaInput.TOUCH_POINTER_DOWN to "POINTER_DOWN", SharedMediaInput.TOUCH_POINTER_UP to "POINTER_UP",
         )
 
         /** Сколько отвечать MUSIC=1 на пачку MUSIC=1 после нашего play, пока MEDIA INIT ещё не пришёл. */
@@ -3500,7 +3500,7 @@ class AaBridgeCore(
         val GEAR_IDR_DELAYS_MS = longArrayOf(0, 500, 1200)
 
         /**
-         * CarLife hard key (HUJ/CommonParams) -> Android KeyEvent; все значения есть в AapMessages.KEYCODES_SUPPORTED.
+         * CarLife hard key (HUJ/CommonParams) -> Android KeyEvent; все значения есть в the legacy supported key set.
          * Громкость, HOME, MEDIA/RADIO/NAVI и цифры не мапим: их обрабатывает само ГУ либо аналога нет.
          */
         val HARD_KEY_TO_ANDROID: Map<Int, Int> = mapOf(
@@ -3528,10 +3528,10 @@ class AaBridgeCore(
             0x07 to -1,     // SELECTOR_PREVIOUS -> против часовой
         )
 
-        const val TEXT_CONNECTING = "Подключаю Android Auto..."
-        const val TEXT_START_SERVER = "Запустите сервер ГУ в Android Auto"
-        const val TEXT_WAIT_FRAME = "Android Auto: жду кадр..."
-        const val TEXT_AA_LOST = "Android Auto отключился, переподключаю..."
+        const val TEXT_CONNECTING = "Подключаю независимый дисплей..."
+        const val TEXT_START_SERVER = "Ожидаю готовности источника изображения"
+        const val TEXT_WAIT_FRAME = "Ожидаю кадр дисплея..."
+        const val TEXT_AA_LOST = "Источник изображения отключился, переподключаю..."
         const val DESAY_MANUFACTURER = "Desay SV Automotive"
         /** STATISTIC_INFO.channel у Toyota с Desay G6SA: RAV4 XA50, bZ4X (h1334), Venza 2. */
         val TOYOTA_DESAY_CHANNELS = setOf("21050015", "21050016", "21050023")
@@ -3616,151 +3616,5 @@ class AaBridgeCore(
         const val SPLICE_RETRY_MS = 1000L        // пауза между попытками (без IDR на ГУ, после отказа, пропуска, таймаута)
 
         private const val NEVER = Long.MIN_VALUE / 4
-    }
-}
-
-/**
- * Держит AA-сессию моста: подключается к серверу ГУ, при отказе (connection refused) повторяет раз в
- * 3 с, при завершении сессии сообщает ядру и переподключается. Сервер ГУ включает и перезапускает пользователь.
- */
-class AaConnector(
-    private val core: AaBridgeCore,
-    private val creds: AapCredentials,
-    private val log: (String, Boolean) -> Unit,
-    private val options: () -> AapOptions = { AapOptions() },
-    private val retryMs: Long = 3000,
-    private val failures: ServerFailures = AaState.serverFailures,
-    private val sessionFactory: (AaVideoSink, AapOptions, (String, Boolean) -> Unit, (String, Boolean) -> Unit) -> AapSession =
-        { sink, o, lg, end -> AapSession(creds, sink, o, lg, onEnd = end) },
-) : AaLifecycle {
-    @Volatile private var stopping = false
-    @Volatile private var current: AapSession? = null
-    private var thread: Thread? = null
-    @Volatile var attempts = 0
-        private set
-
-    override fun start() {
-        val t = Thread({ loop() }, "aa-connector")
-        t.isDaemon = true
-        thread = t
-        t.start()
-    }
-
-    /** Корректно закрыть AA (ByeBye, EOF, close) и завершить нить; onDone вызывается из отдельной нити. */
-    fun stop() = stop {}
-
-    override fun stop(onDone: () -> Unit) {
-        stopping = true
-        current?.requestStop("мост остановлен")
-        val t = thread
-        Thread({
-            try {
-                t?.join(10_000)
-            } catch (_: InterruptedException) {
-            }
-            onDone()
-        }, "aa-connector-stop").start()
-    }
-
-    /** Подряд идущие подключения, закрытые AA до установления сессии (connect+EOF). */
-    @Volatile var bareEofs = 0
-        private set
-
-    private fun bareEofBackoffMs(n: Int): Long =
-        if (n <= 0) retryMs else minOf(retryMs shl minOf(n - 1, 4), BARE_EOF_BACKOFF_MAX_MS).coerceAtLeast(retryMs)
-
-    private fun loop() {
-        failures.reset()      // отказы прошлой поездки в эту не переносим
-        try {
-            connectLoop()
-        } finally {
-            failures.reset()
-        }
-    }
-
-    private fun connectLoop() {
-        var unavailableLogged = false
-        // решение о звуке зависит от FEATURE_CONFIG ГУ (BT-режим): ждём его до 2.5 с перед первым подключением
-        if (core.usbAudioEnabled && core.expectFeatureConfig) {
-            var waited = 0
-            while (!core.featureConfigSeen && waited < 2500 && !stopping) {
-                Thread.sleep(50)
-                waited += 50
-            }
-            log("BRIDGE FEATURE_CONFIG ${if (core.featureConfigSeen) "получен" else "не пришёл за $waited мс"}, звук по USB: ${core.audioViaUsb}", true)
-        }
-        while (!stopping) {
-            // ручная проба сервера (AaServerCheck, кнопка в «Для разработчиков») не должна держать сервер 5277, когда подключаемся мы
-            AaServerCheck.beforeBridgeConnect()
-            if (stopping) break      // Стоп мог прийти за время ожидания: подключаться уже нельзя, сессию на handshake не оборвать штатно
-            val ended = CountDownLatch(1)
-            var endReason = ""
-            core.onAaConnecting()
-            attempts++
-            val s = sessionFactory(core, options(), log) { reason, _ ->
-                endReason = reason
-                ended.countDown()
-            }
-            current = s
-            core.peer = s
-            s.start()
-            var establishedNoted = false
-            while (!ended.await(500, TimeUnit.MILLISECONDS)) {
-                if (stopping) s.requestStop("мост остановлен")
-                core.tick()
-                // пассивная диагностика для главного экрана: сессия установилась - сервер жив, прежние отказы не в счёт
-                if (s.established) {
-                    if (!establishedNoted) failures.onEstablished()
-                    establishedNoted = true
-                } else if (s.connected) {
-                    failures.onTcpAccepted()
-                }
-            }
-            core.peer = null
-            current = null
-            when {
-                s.established -> {
-                    if (!establishedNoted) failures.onEstablished()
-                    // сессия закончилась: ближайшие секунды отказ порта - норма, AA его снова поднимает
-                    failures.onSessionEnded()
-                }
-                !s.connected && endReason.startsWith(REFUSED_REASON) -> failures.onRefused()
-                s.connected && endReason.startsWith(AapSession.NO_VERSION_RESPONSE_REASON) -> failures.onNoVersionResponse()
-                else -> failures.reset()
-            }
-            // на ГУ «Запустите сервер ГУ» только когда он правда не отвечает; короткий отказ после ByeBye - «Подключаю»
-            if (failures.needsStart()) core.showStatus(core.startServerText)
-            if (!s.connected) {
-                if (!unavailableLogged) {
-                    log("BRIDGE сервер ГУ Android Auto недоступен (connection refused), повторяю каждые ${retryMs / 1000.0} с", true)
-                    unavailableLogged = true
-                }
-                AaState.status = "мост: жду сервер ГУ AA"
-            } else {
-                unavailableLogged = false
-                log("BRIDGE AA-сессия завершена (established=${s.established}, video=${s.videoStarted})", true)
-                AaState.status = "мост: AA отключился"
-                core.onAaEnded(s.established)
-                if (s.established) {
-                    bareEofs = 0
-                } else {
-                    // сервер принял TCP и сразу закрыл (h224): он жив, частые повторы лишь выкидывают AA на экран. Ждём дольше.
-                    bareEofs++
-                }
-            }
-            var left = if (s.connected && !s.established) bareEofBackoffMs(bareEofs) else retryMs
-            while (left > 0 && !stopping) {
-                Thread.sleep(minOf(left, 100))
-                left -= 100
-            }
-        }
-    }
-
-    companion object {
-        /** Потолок паузы между подключениями после голых EOF: 3, 6, 12, 24, 30 с. */
-        const val BARE_EOF_BACKOFF_MAX_MS = 30_000L
-
-        /** Причина конца сессии при ECONNREFUSED (другие сбои connect - таймаут, EPERM - отказом сервера не считаем). */
-        private const val REFUSED_REASON = AapSession.UNAVAILABLE_REASON + "ConnectException"
     }
 }

@@ -261,7 +261,7 @@ internal object LauncherModel {
                 }
             }.getOrElse { AppLog.i("Launcher catalog: ${it.javaClass.simpleName}", false); emptyList() }
             val selected = DesktopAppCatalog.select(found, appCtx.packageName)
-            main.post { catalog = selected; catalogLoaded = true; applyShadowNav() } // выбранный навигатор известен только с каталогом
+            main.post { catalog = selected; catalogLoaded = true } // выбранный навигатор известен только с каталогом
         }
     }
 
@@ -370,7 +370,7 @@ internal object LauncherModel {
         if (layout == HomeLayout.QUAD) chooseMapLeft(left)
         setTiles(HomeTilesLogic.normalize(currentTiles, layout, installed(tileApp)))
     }
-    fun setNavigator(pkg: String?) { savedNavigator = pkg; prefs.navigator = pkg; applyShadowNav() }
+    fun setNavigator(pkg: String?) { savedNavigator = pkg; prefs.navigator = pkg }
 
     /** «Подсказки на приборке» по навигатору (h800): вкл - машинная часть / теневая AA, выкл - окно как на телефоне. */
     private var navHintsRev by mutableIntStateOf(0)
@@ -381,17 +381,6 @@ internal object LauncherModel {
         // как кнопка «Перезапустить навигатор»: старый режим закрывается целиком (хост или окно на свежей текстуре),
         // reconcile поднимает новый - свой хост Car App или обычное окно (CarAppHost.allowFor уже видит новое значение)
         if (navigatorPkg == pkg) EmbedHost.restartNav()
-        applyShadowNav()
-    }
-
-    /**
-     * Теневая AA (подсказки Google Карт) - только пока у выбранного навигатора подсказки включены: выкл - AA на телефоне
-     * не трогаем совсем (h800). Стартует её BridgeService вместе с рабочим столом, здесь - смена навигатора или настройки.
-     */
-    private fun applyShadowNav() {
-        if (!ready || com.yegorkapomidorka.headswap.dex.DexState.displayId <= 0) return
-        val want = NavigatorPick.shadowWanted(com.yegorkapomidorka.headswap.aa.AaPrefs(appCtx).metaNavi, navigatorPkg, prefs::navHints)
-        if (want) com.yegorkapomidorka.headswap.aa.AaShadowNav.start(appCtx) else com.yegorkapomidorka.headswap.aa.AaShadowNav.stop()
     }
 
     /** Смена «Масштаба карты» - перерисовать карточку (сами ступени в prefs, по пакету). */

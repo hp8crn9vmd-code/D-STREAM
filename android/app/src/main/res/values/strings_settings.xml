@@ -42,10 +42,9 @@
     <string name="set_transcode_plus">+ More stable, works with any head unit</string>
     <string name="set_transcode_minus">− Phone load, battery drain, +60 ms latency</string>
     <string name="set_direct_title">Direct passthrough</string>
-    <string name="set_direct_desc">Android Auto video goes to the head unit as is. Wide screens are cropped by the head unit itself.</string>
+    <string name="set_direct_desc">Video is sent to the head unit without a second encoding pass. Cropping depends on the head unit.</string>
     <string name="set_direct_plus">+ Lower latency, heat and battery drain</string>
     <string name="set_direct_minus">− Frame rate is not adjustable</string>
-    <string name="set_direct_desktop_desc">In Own launcher mode the phone captures the desktop and encodes it once; this is not Android Auto transcoding.</string>
     <string name="set_desktop_single_encode_title">Single screen encode</string>
     <string name="set_desktop_fps_title">Desktop frame rate</string>
     <string name="set_desktop_fps_note">Applies on the next connection. Auto picks 30 fps unless the head unit asks for less.</string>
@@ -70,8 +69,8 @@
     <string name="set_music_rate_note">Lower rate: less load on the USB link and weak head units, but lower quality. Auto: 48 kHz, 32 kHz for Hyundai CN7 head units. Applies on the next connection.</string>
     <string name="set_fps">Frame rate</string>
     <string name="set_fps_note">Applies on the next connection. In direct passthrough the frame rate cannot be changed.</string>
-    <string name="set_fps_direct">In direct passthrough Android Auto sets the frame rate</string>
-    <string name="set_aa_density">Android Auto UI scale</string>
+    <string name="set_fps_direct">In passthrough mode, the source determines frame rate.</string>
+    <string name="set_aa_density">UI scale</string>
     <string name="set_aa_density_auto">Auto · %1$d dpi</string>
     <string name="set_aa_density_manual">%1$d dpi</string>
     <string name="set_aa_density_auto_sub">as set for the resolution</string>
@@ -79,7 +78,7 @@
     <string name="set_aa_density_reset">Auto</string>
     <string name="set_aa_density_smaller">Smaller</string>
     <string name="set_aa_density_larger">Larger</string>
-    <string name="set_aa_density_note">Higher dpi means larger. Applies on the next connection. At high dpi Android Auto may switch layout: one column instead of the split screen.</string>
+    <string name="set_aa_density_note">Higher DPI enlarges the interface. Changes apply on the next connection.</string>
     <string name="set_sum_density">%1$d dpi</string>
 
     <string name="set_cert">Head unit certificate</string>
@@ -117,10 +116,7 @@
     <string name="apps_aabrowser_desc">Full-screen browser on the head unit</string>
     <string name="apps_aabrowser_req">Android 15+</string>
     <string name="apps_unsupported">Will not work on this phone: Android 15 or newer is required.</string>
-    <string name="apps_hint_title">App not showing in Android Auto?</string>
     <string name="apps_title">Apps for watching video</string>
-    <string name="apps_hint_step1">In Android Auto, turn on “Unknown sources”</string>
-    <string name="apps_hint_step2">Car make is “No make”</string>
     <string name="bm_banner_on">Launcher activated</string>
     <string name="bm_banner_off">Launcher not activated</string>
     <string name="set_mode">Mode</string>
@@ -166,7 +162,7 @@
     <string name="mrate_22">22 kHz</string>
 
     <!-- Music packet size (MediaChunk) -->
-    <string name="mchunk_auto">As Android Auto sends it</string>
+    <string name="mchunk_auto">Automatic (source buffer)</string>
     <string name="mchunk_4096">4096 B</string>
     <string name="mchunk_2560">2560 B (like Baidu)</string>
     <string name="mchunk_2048">2048 B</string>
@@ -256,7 +252,6 @@
     <string name="wl_box_s4">Select the box</string>
     <string name="wl_box_supported">Supported box: “Wired to Wireless 2 in 1” (smartBox), Anyka AK3918AN processor, 5 GHz Wi-Fi. The flasher won’t touch boxes with other processors.</string>
     <string name="wl_box_buy">Buy on AliExpress</string>
-    <string name="wl_box_aa_hint">For AA mode: in Android Auto settings tap ⋮ and turn on “Wireless Android Auto” ›</string>
     <string name="wl_box_pick">Select box</string>
     <string name="wl_forget">Forget</string>
     <string name="wl_row_car">Car remembered</string>
@@ -334,9 +329,7 @@
 
     <!-- Bridge mode: Android Auto / Headswap Desktop (SettingsSection.MODE) -->
     <string name="bm_title">Mode</string>
-    <string name="bm_aa" translatable="false">Android Auto</string>
     <string name="bm_desktop" translatable="false">Headswap Desktop</string>
-    <string name="bm_aa_note">The head unit shows Android Auto from your phone.</string>
     <string name="bm_own_launcher">Own launcher</string>
     <string name="bm_launcher_title">Choose a launcher</string>
     <string name="bm_hide_recents_title">Hide Headswap from Recents</string>

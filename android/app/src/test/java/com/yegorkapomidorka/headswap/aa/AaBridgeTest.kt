@@ -72,7 +72,7 @@ class FakeLink : CarlifeLink {
     }
 }
 
-class FakePeer : AaPeer {
+class FakePeer : DisplayInputPeer {
     /** Проекция одного пальца (action, x, y) первого указателя - для старых проверок. */
     val touches = CopyOnWriteArrayList<Triple<Int, Int, Int>>()
 

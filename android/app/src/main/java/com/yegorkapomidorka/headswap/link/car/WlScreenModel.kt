@@ -1,21 +1,18 @@
 package com.yegorkapomidorka.headswap.link.car
 
-/** Какой вариант раздела «По воздуху» показать. CHOOSE - выбор способа; SETUP - «Настройте один раз»; READY - всё задано, этап OFF; STATE - карточка со ступеньками; BOX_WAIT - компактное «Жду бокс». */
-enum class WlKind { CHOOSE, SETUP, READY, STATE, BOX_WAIT }
+/** Available independent CarLife connection screens. */
+enum class WlKind { CHOOSE, SETUP, READY, STATE }
 
-enum class WlTitle { WAITING_CAR, CONNECTED, CONNECTING, HOTSPOT_OFF, NO_BOX_WIFI }
+enum class WlTitle { WAITING_CAR, CONNECTED, HOTSPOT_OFF }
 
 /** Цвет точки у заголовка: pri / ok / warn. */
 enum class WlDot { PRI, OK, WARN }
 
-enum class WlStep { BT_CAR, WIFI_DIRECT, JOIN_CAR_WIFI, HOTSPOT, CAR_IN_NET, BT_BOX, WIFI_BOX, CAR_LIVE }
+enum class WlStep { BT_CAR, WIFI_DIRECT, JOIN_CAR_WIFI, HOTSPOT, CAR_IN_NET, CAR_LIVE }
 
 enum class WlStepState { DONE, ACTIVE, WAIT, ERROR }
 
-enum class WlMain { NONE, PICK_CAR, PICK_BOX, FLASH_BOX, SAVE_NET, WAIT_WIFI, CONNECT_BOX, HOTSPOT_ON, OPEN_WIFI }
-
-/** Обводная кнопка под основной (кроме «Остановить»). */
-enum class WlSecondary { NONE, ALREADY_FLASHED, RESTORE_STOCK }
+enum class WlMain { NONE, PICK_CAR, SAVE_NET, WAIT_WIFI, HOTSPOT_ON }
 
 /** Что рисовать. Рисовалка читает только это (плюс имена и тексты, которых здесь нет: устройство, SSID, CarLifeState.wireless). */
 data class WlScreen(
@@ -28,18 +25,11 @@ data class WlScreen(
     val steps: List<Pair<WlStep, WlStepState>> = emptyList(),
     val main: WlMain = WlMain.NONE,
     val stop: Boolean = false,
-    /** Бокс прошит, но не выбран: сверху строка «Бокс прошит · имя», шаги короче. */
-    val flashedRow: Boolean = false,
-    val secondary: WlSecondary = WlSecondary.NONE,
 )
 
 /** Чистая логика экрана «По воздуху», без android.*: проверяется JVM-тестами. */
 object WlScreenLogic {
-    /**
-     * [choosing] - человек нажал «Сменить». [deviceSet] - машина (P2P) или бокс (BOX) выбраны, [netSet] - сеть машины задана,
-     * [btNear] - Bluetooth запомненной машины на связи (бокс не смотрим: звуковых профилей у него нет), [hotspotUp] - точка доступа телефона включена,
-     * [flashed] - бокс прошит нашей прошивкой (`WlModePrefs.flashed()`); смотрим только в режиме BOX, пока бокс не выбран.
-     */
+    /** A retired BOX preference must show connection choice, regardless of link state. */
     fun screen(
         mode: WlMode,
         choosing: Boolean,
@@ -48,9 +38,8 @@ object WlScreenLogic {
         netSet: Boolean,
         btNear: Boolean,
         hotspotUp: Boolean,
-        flashed: Boolean = false,
     ): WlScreen {
-        if (mode == WlMode.NONE || choosing) return WlScreen(WlKind.CHOOSE, mode)
+        if (mode == WlMode.NONE || mode == WlMode.BOX || choosing) return WlScreen(WlKind.CHOOSE, mode)
         val off = stage == WlStage.OFF
         val up = stage == WlStage.UP
         // звено между телефоном и машиной: группа Wi-Fi Direct, сеть машины
@@ -92,24 +81,7 @@ object WlScreenLogic {
                     WlStep.CAR_LIVE to WlStepState.WAIT,
                 ), WlDot.WARN, WlMain.HOTSPOT_ON)
             }
-            else -> when {      // BOX
-                !deviceSet && !flashed -> WlScreen(WlKind.SETUP, mode, main = WlMain.FLASH_BOX, secondary = WlSecondary.ALREADY_FLASHED)
-                !deviceSet -> WlScreen(WlKind.SETUP, mode, main = WlMain.PICK_BOX, flashedRow = true, secondary = WlSecondary.RESTORE_STOCK)
-                stage == WlStage.OFF || stage == WlStage.WAIT -> WlScreen(
-                    WlKind.BOX_WAIT, mode, deviceRow = true,
-                    main = if (off) WlMain.CONNECT_BOX else WlMain.NONE, stop = !off,
-                )
-                stage == WlStage.NO_LINK -> state(WlTitle.NO_BOX_WIFI, listOf(
-                    WlStep.BT_BOX to WlStepState.DONE,
-                    WlStep.WIFI_BOX to WlStepState.ERROR,
-                    WlStep.CAR_LIVE to WlStepState.WAIT,
-                ), WlDot.WARN, WlMain.OPEN_WIFI)
-                else -> state(if (up) WlTitle.CONNECTED else WlTitle.CONNECTING, listOf(
-                    WlStep.BT_BOX to WlStepState.DONE,
-                    WlStep.WIFI_BOX to WlStepState.DONE,
-                    WlStep.CAR_LIVE to if (up) WlStepState.DONE else WlStepState.ACTIVE,
-                ))
-            }
+            WlMode.NONE, WlMode.BOX -> WlScreen(WlKind.CHOOSE, mode)
         }
     }
 

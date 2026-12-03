@@ -414,7 +414,7 @@ class AaMicTest {
         }
     }
 
-    private class MicPeer : AaPeer {
+    private class MicPeer : DisplayInputPeer {
         val pcm = ArrayList<Pair<Int, Long>>()
         override fun sendTouch(action: Int, actionIndex: Int, points: List<TouchPoint>) {}
         override fun requestKeyFrame() {}

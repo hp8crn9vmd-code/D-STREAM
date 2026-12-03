@@ -1,35 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Onboarding step: title, numbered list (string-array), hint, buttons; short is the name in the readiness checklist. -->
-    <string name="step_aa_dev_title">Activez le mode développeur d\'Android Auto</string>
-    <string-array name="step_aa_dev_list">
-        <item>Appuyez sur « Ouvrir Android Auto »</item>
-        <item>Faites défiler tout en bas</item>
-        <item>Appuyez 10 fois sur « Version » et confirmez</item>
-    </string-array>
-    <string name="step_aa_dev_primary">Ouvrir Android Auto</string>
-    <string name="step_aa_dev_short">Mode développeur d\'Android Auto</string>
 
-    <string name="step_aa_unknown_title">Autorisez les installations depuis des sources inconnues</string>
-    <string-array name="step_aa_unknown_list">
-        <item>Appuyez sur « Ouvrir Android Auto »</item>
-        <item>Appuyez sur ⋮ et choisissez « Paramètres développeur »</item>
-        <item>Faites défiler jusqu\'à « Sources inconnues »</item>
-        <item>Cochez la case</item>
-    </string-array>
-    <string name="step_aa_unknown_hint">Sans cela, Android Auto n\'affichera pas les applis installées hors de Google Play.</string>
-    <string name="step_aa_unknown_primary">Ouvrir Android Auto</string>
-    <string name="step_aa_unknown_short">Sources inconnues</string>
 
-    <string name="step_autostart_title">Démarrez le serveur de l\'autoradio</string>
-    <string-array name="step_autostart_list">
-        <item>Appuyez sur « Ouvrir Android Auto »</item>
-        <item>Appuyez sur ⋮ en haut à droite</item>
-        <item>Choisissez « Démarrer le serveur de l\'unité principale »</item>
-    </string-array>
-    <string name="step_autostart_hint">Il suffit de l\'activer une fois : le serveur de l\'autoradio reste actif en arrière-plan, Headswap ne l\'arrête pas. Si Android le ferme de lui-même, réactivez-le dans les réglages d\'Android Auto. Le démarrage automatique via l\'accessibilité n\'existe plus : le serveur de l\'autoradio doit être lancé à la main.</string>
-    <string name="step_autostart_primary">Ouvrir Android Auto</string>
-    <string name="step_autostart_short">Serveur de l\'autoradio</string>
 
     <string name="step_notif_title">Activez les notifications</string>
     <string-array name="step_notif_list">
@@ -66,7 +39,7 @@
         <item>Activez le Bluetooth</item>
         <item>Connectez-vous à l\'autoradio</item>
     </string-array>
-    <string name="step_bluetooth_hint">Nécessaire pour les appels : dans Android Auto, ils passent uniquement par le Bluetooth.</string>
+    <string name="step_bluetooth_hint">Requis pour les appels Bluetooth et les fonctions de connexion compatibles.</string>
     <string name="step_bluetooth_primary">Ouvrir le Bluetooth</string>
     <string name="step_bluetooth_short">Bluetooth pour les appels</string>
 
@@ -75,7 +48,7 @@
         <item>Appuyez sur « Ouvrir les réglages de localisation »</item>
         <item>Activez l\'interrupteur « Utiliser la localisation »</item>
     </string-array>
-    <string name="step_location_hint">Sans elle, Google Maps et les autres applis de cartes d\'Android Auto affichent « accès à la localisation requis ».</string>
+    <string name="step_location_hint">Permet aux applications de navigation d’accéder à la localisation si nécessaire.</string>
     <string name="step_location_primary">Ouvrir les réglages de localisation</string>
     <string name="step_location_short">Localisation pour Maps</string>
 

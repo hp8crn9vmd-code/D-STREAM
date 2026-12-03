@@ -1,35 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- 引导步骤：标题、编号列表（string-array）、提示、按钮；short 为就绪清单中的名称。 -->
-    <string name="step_aa_dev_title">开启 Android Auto 开发者模式</string>
-    <string-array name="step_aa_dev_list">
-        <item>点按“打开 Android Auto”</item>
-        <item>一直滑动到最底部</item>
-        <item>连续点按“版本”10 次并确认</item>
-    </string-array>
-    <string name="step_aa_dev_primary">打开 Android Auto</string>
-    <string name="step_aa_dev_short">Android Auto 开发者模式</string>
 
-    <string name="step_aa_unknown_title">允许安装未知来源的应用</string>
-    <string-array name="step_aa_unknown_list">
-        <item>点按“打开 Android Auto”</item>
-        <item>点按 ⋮，选择“开发者设置”</item>
-        <item>向下滑动到“未知来源”</item>
-        <item>勾选该选项</item>
-    </string-array>
-    <string name="step_aa_unknown_hint">否则，Android Auto 不会显示不是从 Google Play 安装的应用。</string>
-    <string name="step_aa_unknown_primary">打开 Android Auto</string>
-    <string name="step_aa_unknown_short">未知来源</string>
 
-    <string name="step_autostart_title">启动车机服务</string>
-    <string-array name="step_autostart_list">
-        <item>点按“打开 Android Auto”</item>
-        <item>点按右上角的 ⋮</item>
-        <item>选择“启动车机服务”</item>
-    </string-array>
-    <string name="step_autostart_hint">只需开启一次：车机服务会在后台持续运行，Headswap 不会将其关闭。如果 Android 自行将其关闭，请在 Android Auto 设置中重新开启。现在已不再通过无障碍功能自动启动，因此车机服务需要手动启动。</string>
-    <string name="step_autostart_primary">打开 Android Auto</string>
-    <string name="step_autostart_short">车机服务</string>
 
     <string name="step_notif_title">开启通知</string>
     <string-array name="step_notif_list">
@@ -66,7 +39,7 @@
         <item>开启蓝牙</item>
         <item>连接车机</item>
     </string-array>
-    <string name="step_bluetooth_hint">通话需要用到：在 Android Auto 中，通话只能通过蓝牙进行。</string>
+    <string name="step_bluetooth_hint">用于蓝牙通话和兼容的连接功能。</string>
     <string name="step_bluetooth_primary">打开蓝牙</string>
     <string name="step_bluetooth_short">用于通话的蓝牙</string>
 
@@ -75,7 +48,7 @@
         <item>点按“打开位置信息设置”</item>
         <item>打开“使用位置信息”开关</item>
     </string-array>
-    <string name="step_location_hint">否则 Android Auto 中的 Google 地图和其他地图应用会提示“需要位置信息权限”。</string>
+    <string name="step_location_hint">允许导航应用在需要时访问位置信息。</string>
     <string name="step_location_primary">打开位置信息设置</string>
     <string name="step_location_short">地图所需的位置信息</string>
 

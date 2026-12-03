@@ -13,18 +13,6 @@ import java.util.concurrent.atomic.AtomicLong
 import com.yegorkapomidorka.headswap.aa.AapFraming as F
 import com.yegorkapomidorka.headswap.aa.AapMessages as M
 
-/** Куда падает видео от AA: чистый Annex-B без заголовков AAP. */
-interface AaVideoSink {
-    /** CODEC_CONFIG: SPS+PPS. */
-    fun onCodecConfig(annexB: ByteArray)
-
-    /** DATA: один кадр (8-байтный timestamp AAP снят), ptsUs из этого timestamp. */
-    fun onFrame(annexB: ByteArray, ptsUs: Long)
-
-    /** Телефон просит VIDEO_FOCUS NATIVE (плитка «Выйти» в AA). Ответ AA отправляет вызывающий позже (AaPeer.sendVideoFocusNative). */
-    fun onAaNativeFocusRequest() {}
-}
-
 class AapOptions(
     val host: String = "127.0.0.1",
     val port: Int = 5277,
@@ -49,52 +37,16 @@ class AapStats {
     @Volatile var audioData = 0L
 }
 
-/**
- * Одна сессия Android Auto head unit: TCP-клиент к серверу ГУ в AA (127.0.0.1:5277). Порт
- * pc-headunit/aap/session.py: Version -> TLS в plain-кадрах -> AuthComplete -> шифрованный обмен ->
- * ByeBye / shutdownOutput / дочитать до EOF / close (сервер 5277 одноразовый, грязный обрыв его глушит).
- *
- * Своя нить; sendTouch/requestStop можно звать из любой. log(line, ui): ui=false для потока видео-кадров.
- */
-/** Что мост требует от AA-сессии. */
-/** Палец AA-тача: pointer_id и координаты кадра AA. */
-data class TouchPoint(val id: Int, val x: Int, val y: Int)
-
-interface AaPeer {
-    /** Тач со всеми активными пальцами; action_index - позиция в [points] пальца, вызвавшего POINTER_DOWN/UP. */
-    fun sendTouch(action: Int, actionIndex: Int, points: List<TouchPoint>)
-
-    /** Один палец с id 0. */
-    fun sendTouch(action: Int, x: Int, y: Int) = sendTouch(action, 0, listOf(TouchPoint(0, x, y)))
-
-    fun requestKeyFrame()
-
-    /** Нажатие кнопки (Android KeyEvent keycode): down, затем up. По умолчанию игнорируется. */
-    fun sendKey(keycode: Int) {}
-
-    /** Поворот шайбы на delta щелчков (> 0 по часовой). По умолчанию игнорируется. */
-    fun sendRotary(delta: Int) {}
-
-    /** PCM16 mono 16 кГц микрофона -> телефону, пока открыта микрофонная сессия AA. По умолчанию игнорируется. */
-    fun sendMicPcm(pcm: ByteArray, capturedAtUs: Long) {}
-
-    /** VideoFocusNotification NATIVE (unsolicited = false): ГУ ушёл с проекции. По умолчанию игнорируется. */
-    fun sendVideoFocusNative() {}
-
-    /** Ночной режим AA (сенсор NIGHT): запоминается и уходит, как только телефон запустил сенсор. По умолчанию игнорируется. */
-    fun sendNightMode(night: Boolean) {}
-}
-
 class AapSession(
     private val creds: AapCredentials,
-    private val sink: AaVideoSink,
+    private val sink: DisplayVideoSink,
     private val opts: AapOptions = AapOptions(),
     private val log: (String, Boolean) -> Unit = { _, _ -> },
     private val socketFactory: (() -> Socket)? = null,
     private val onEstablished: () -> Unit = {},
     private val onFirstVideo: () -> Unit = {},
     private val onEnd: (reason: String, ok: Boolean) -> Unit = { _, _ -> },
-) : AaPeer {
+) : DisplayInputPeer {
     val stats = AapStats()
 
     @Volatile private var stopReason: String? = null

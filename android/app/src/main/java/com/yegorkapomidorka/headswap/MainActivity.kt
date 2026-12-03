@@ -17,10 +17,8 @@ import android.view.View
 import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.Toast
-import com.yegorkapomidorka.headswap.aa.AaCreds
 import com.yegorkapomidorka.headswap.aa.AaPrefs
-import com.yegorkapomidorka.headswap.aa.AaProbe
-import com.yegorkapomidorka.headswap.aa.BridgeMode
+import com.yegorkapomidorka.headswap.ui.StartupPolicy
 import com.yegorkapomidorka.headswap.dex.DexPrefs
 import com.yegorkapomidorka.headswap.dex.PhoneActivation
 import com.yegorkapomidorka.headswap.link.car.CarAutoStart
@@ -38,9 +36,6 @@ import com.yegorkapomidorka.headswap.ui.SettingsSection
 import com.yegorkapomidorka.headswap.ui.SettingsSectionScreen
 import com.yegorkapomidorka.headswap.ui.StepId
 import com.yegorkapomidorka.headswap.ui.UiPrefs
-import com.yegorkapomidorka.headswap.ui.Upgrade30Notice
-import com.yegorkapomidorka.headswap.ui.Upgrade40Notice
-import com.yegorkapomidorka.headswap.ui.UpgradeNotice
 import com.yegorkapomidorka.headswap.update.Updater
 
 /**
@@ -98,36 +93,10 @@ class MainActivity : Activity() {
         restoreScreens(savedInstanceState)
         val hadCmd = intent?.getStringExtra(EXTRA_CMD) != null
         val fromUsb = intent?.action == UsbManager.ACTION_USB_ACCESSORY_ATTACHED
-        if (savedInstanceState == null && !hadCmd && !fromUsb) {
-            val prefs = UiPrefs(this)
-            // «Свой лаунчер» есть с Android 13: ниже окно про него не нужно, флаг ставим сразу
-            if (!BridgeMode.desktopSupported(Build.VERSION.SDK_INT)) prefs.v40NoticeShown = true
-            when (UpgradeNotice.onLaunch(prefs.onboardingDone, prefs.v30NoticeShown, prefs.a11yNoticeShown, prefs.v40NoticeShown)) {
-                UpgradeNotice.Launch.ONBOARDING -> {
-                    showOnboarding()
-                    prefs.a11yNoticeShown = true         // новичок узнает всё из онбординга, окна ему не нужны
-                    prefs.v30NoticeShown = true
-                    prefs.v40NoticeShown = true
-                }
-                UpgradeNotice.Launch.NOTICE_30 -> {
-                    prefs.v30NoticeShown = true          // одного показа достаточно, даже если смахнули
-                    Upgrade30Notice.show(this)
-                }
-                UpgradeNotice.Launch.NOTICE -> {
-                    prefs.a11yNoticeShown = true         // одного показа достаточно, даже если смахнули
-                    UpgradeNotice.show(this)
-                }
-                UpgradeNotice.Launch.NOTICE_40 -> {
-                    prefs.v40NoticeShown = true          // одного показа достаточно, даже если смахнули
-                    Upgrade40Notice.show(this)
-                }
-                UpgradeNotice.Launch.NONE -> {}
-            }
+        if (StartupPolicy.showSetup(UiPrefs(this).onboardingDone, savedInstanceState != null, hadCmd, fromUsb)) {
+            showOnboarding()
         }
         handleIntent(intent, "старт activity")
-        if (savedInstanceState == null && !hadCmd) {
-            Thread({ AaCreds.selfTest(this) }, "aa-selftest").start()
-        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -299,10 +268,12 @@ class MainActivity : Activity() {
                 AppLog.i("команда из intent отклонена (release): $cmd")
                 return
             }
+            if (cmd in setOf("aa_selftest", "aa_probe", "open_aa", "shadow_nav", "shadow_nav_video", "shadow_nav_off", "shadow_proj", "shadow_proj_off", "shadow_dump", "shadow_tap")) {
+                AppLog.i("D-STREAM: retired Android Auto command rejected")
+                return
+            }
             AppLog.i("команда из intent: $cmd")
             when (cmd) {
-                "aa_selftest" -> Actions.aaSelftest(this)
-                "aa_probe" -> AaProbe.run(this)                // проба AA-сессии к 127.0.0.1:5277 без CarLife (targetSdk 37)
                 // проба локальной сети для беспровода: маяк UDP 7999, ответчик 8999 (--ei seconds N --es to <ip>)
                 "net_probe" -> NetProbe.run(this, intent.getIntExtra("seconds", 20), intent.getStringExtra("to"))
                 "net_perm" -> requestLocalNetwork()
@@ -318,7 +289,6 @@ class MainActivity : Activity() {
                     AppLog.i("обои: выбор фото не открылся: ${e.javaClass.simpleName}")
                     Toast.makeText(this, R.string.l_wallpaper_failed, Toast.LENGTH_LONG).show()
                 }
-                "open_aa" -> Actions.openAaSettings(this)
                 // автостарт беспровода без Bluetooth машины: то же, что ACL_CONNECTED / ACL_DISCONNECTED выбранной машины
                 "car_auto" -> startForegroundService(Intent(this, BridgeService::class.java).setAction(BridgeService.ACTION_WIFI_B_AUTO))
                 "car_auto_off" -> startForegroundService(Intent(this, BridgeService::class.java).setAction(BridgeService.ACTION_WIFI_B_AUTO_OFF))
@@ -339,21 +309,6 @@ class MainActivity : Activity() {
                 }
                 "checklist" -> { toHome(); showOnboarding(checklist = true) }
                 "update_check" -> Updater.check(this, manual = true)      // проверить релиз на GitHub сейчас, не дожидаясь интервала
-                "a11y_notice" -> UpgradeNotice.show(this)      // окно «Отказ от спецвозможностей» принудительно, флаг не трогает
-                "v30_notice" -> Upgrade30Notice.show(this)     // окно «Прямой проброс видео» (3.0) принудительно, флаг не трогает
-                "v40_notice" -> Upgrade40Notice.show(this)     // окно «Свой лаунчер на магнитоле» (4.0) принудительно, флаг не трогает
-                "shadow_nav" -> com.yegorkapomidorka.headswap.aa.AaShadowNav.start(this)   // ПРОБНИК: AA-сессия без видео ради навигации
-                "shadow_nav_video" -> com.yegorkapomidorka.headswap.aa.AaShadowNav.start(this, withVideo = true)
-                "shadow_nav_off" -> com.yegorkapomidorka.headswap.aa.AaShadowNav.stop()
-                "shadow_proj" -> {                             // ПРОБНИК: экран AA в окне навигатора
-                    com.yegorkapomidorka.headswap.aa.AaShadowNav.projection = true
-                    com.yegorkapomidorka.headswap.aa.AaShadowNav.start(this, withVideo = true)
-                    com.yegorkapomidorka.headswap.launcher.EmbedHost.reproject()
-                }
-                "shadow_proj_off" -> {
-                    com.yegorkapomidorka.headswap.aa.AaShadowNav.projection = false
-                    com.yegorkapomidorka.headswap.launcher.EmbedHost.reproject()
-                }
                 "car_host", "car_host_off" -> {                // свой хост Car App для навигатора: вкл (по умолчанию) / окном
                     com.yegorkapomidorka.headswap.carapp.CarAppHost.enabled = cmd == "car_host"
                     com.yegorkapomidorka.headswap.launcher.EmbedHost.reproject()
@@ -366,13 +321,11 @@ class MainActivity : Activity() {
                 "car_night" -> com.yegorkapomidorka.headswap.carapp.CarAppHost.setNight(   // --es v yes|no|app
                     when (intent.getStringExtra("v")) { "yes" -> true; "no" -> false; else -> null })
                 "car_dump" -> com.yegorkapomidorka.headswap.carapp.CarAppHost.dumpTemplates = intent.getBooleanExtra("on", true)
-                "shadow_dump" -> com.yegorkapomidorka.headswap.aa.AaShadowNav.dump()
-                "shadow_tap" -> com.yegorkapomidorka.headswap.aa.AaShadowNav.tap(intent.getIntExtra("x", 0), intent.getIntExtra("y", 0))
                 "theme" -> {                                   // --es mode system|light|medium|dark
                     AppTheme.set(this, intent.getStringExtra("mode") ?: AppTheme.SYSTEM)
                     recreate()
                 }
-                else -> AppLog.i("неизвестная команда '$cmd' (есть aa_selftest, aa_probe, net_probe, net_perm, mic_test, transcode_test, open_aa, car_auto, car_auto_off, a11y_notice, v30_notice, v40_notice)")
+                else -> AppLog.i("неизвестная команда '$cmd' (есть net_probe, net_perm, mic_test, transcode_test, car_auto, car_auto_off)")
             }
             if (intent.hasExtra("scroll_y")) current()?.scrollTo(intent.getIntExtra("scroll_y", 0))     // отладка: снимки нижней части экрана
             return

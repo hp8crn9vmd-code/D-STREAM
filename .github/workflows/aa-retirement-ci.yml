@@ -1,0 +1,162 @@
+name: D-STREAM Android Auto retirement verification
+on:
+  push:
+    branches: [refactor/remove-android-auto]
+    paths:
+      - '.github/workflows/aa-retirement-ci.yml'
+      - 'android/**'
+      - 'tools/verify_independent_bridge.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Create and verify source archives independently
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p source-dist
+          git archive --format=zip --prefix=d-stream-1.0.0/ -o source-dist/d-stream-1.0.0.zip HEAD
+          git archive --format=tar.gz --prefix=d-stream-1.0.0/ -o source-dist/d-stream-1.0.0.tar.gz HEAD
+          unzip -tq source-dist/d-stream-1.0.0.zip
+          tar -tzf source-dist/d-stream-1.0.0.tar.gz > /dev/null
+          (cd source-dist && sha256sum *.zip *.tar.gz > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d-stream-1.0.0-source-verified
+          path: source-dist/
+          if-no-files-found: error
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle.kts
+            android/gradle/wrapper/gradle-wrapper.properties
+      - name: Install required SDK using runner command-line tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager_path="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$sdkmanager_path"
+          "$sdkmanager_path" --version
+          "$sdkmanager_path" --list --channel=3 > "$RUNNER_TEMP/sdk-packages.txt"
+          grep -E 'platforms;android-37|platforms;android-CinnamonBun|build-tools;37' "$RUNNER_TEMP/sdk-packages.txt" || true
+          platform="platforms;android-37.0"
+          tools_package=$(awk -F'|' '{gsub(/^[ \t]+|[ \t]+$/, "", $1); if ($1 ~ /^build-tools;37\.[0-9]+\.[0-9]+$/) print $1}' "$RUNNER_TEMP/sdk-packages.txt" | sort -Vu | tail -1)
+          if [ -z "$tools_package" ]; then
+            tools_package=$(awk -F'|' '{gsub(/^[ \t]+|[ \t]+$/, "", $1); if ($1 ~ /^build-tools;37\./) print $1}' "$RUNNER_TEMP/sdk-packages.txt" | sort -Vu | tail -1)
+          fi
+          test -n "$tools_package"
+          "$sdkmanager_path" --install --channel=3 "$platform" "$tools_package"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          printf 'DSTREAM_BUILD_TOOLS=%s/build-tools/%s\n' "$ANDROID_HOME" "${tools_package#build-tools;}" >> "$GITHUB_ENV"
+      - name: Generate isolated synthetic TLS test fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          fixture_root="$RUNNER_TEMP/dstream-test-tls"
+          for profile in hur jvc; do
+            mkdir -p "$fixture_root/aa/$profile"
+            openssl genrsa -traditional -out "$fixture_root/aa/$profile/key.pem" 2048
+            openssl req -new -x509 -sha256 -days 2 -key "$fixture_root/aa/$profile/key.pem" -out "$fixture_root/aa/$profile/cert.pem" -subj "/CN=D-STREAM isolated JVM test $profile"
+            openssl x509 -in "$fixture_root/aa/$profile/cert.pem" -noout -subject
+          done
+          printf 'DSTREAM_TEST_TLS_DIR=%s\n' "$fixture_root" >> "$GITHUB_ENV"
+      - name: Verify protected CarLife files and retired source paths
+        run: python3 tools/verify_independent_bridge.py
+      - name: Verify independent-only bridge source contract
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("android/app/src/main")
+          bridge = root / "java/com/yegorkapomidorka/headswap/aa/BridgeMode.kt"
+          source = bridge.read_text(encoding="utf-8")
+          match = re.search(r'enum class BridgeMode[^\n]*\{\s*(.*?)\s*;', source, re.S)
+          assert match and match.group(1) == 'DESKTOP("desktop")', "Unexpected bridge modes"
+          for path in root.rglob("*.kt"):
+              assert not re.search(r'\bBridgeMode\s*\.\s*ANDROID_AUTO\b', path.read_text(encoding="utf-8")), str(path)
+          manifest = (root / "AndroidManifest.xml").read_text(encoding="utf-8")
+          assert "com.google.android.projection.gearhead" not in manifest, "Retired package query"
+          print("Independent-only bridge source contract passed")
+          PY
+      - name: Build and test
+        working-directory: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Retry dependency resolution only, not failing application tests.
+          for attempt in 1 2 3; do
+            if bash ./gradlew --no-daemon :app:help; then
+              break
+            fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep $((attempt * 5))
+          done
+          bash ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: d-stream-1.0.0-test-results
+          path: android/app/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn
+      - name: Verify package, version and APK signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/d-stream-1.0.0-debug.apk
+          tools="$DSTREAM_BUILD_TOOLS"
+          "$tools/aapt" dump badging dist/d-stream-1.0.0-debug.apk > /tmp/badging.txt
+          grep -F "package: name='com.dstream.app' versionCode='1' versionName='1.0.0'" /tmp/badging.txt
+          "$tools/apksigner" verify --verbose dist/d-stream-1.0.0-debug.apk
+          unzip -Z1 dist/d-stream-1.0.0-debug.apk > "$RUNNER_TEMP/apk-entries.txt"
+          python3 - <<'PY'
+          import re
+          import zipfile
+          from pathlib import Path
+          forbidden = (
+              "AapSession", "AaConnector", "AaSessionProbe", "AapTls",
+              "AapMessages", "AapFraming", "AaCreds", "AaServerCheck",
+              "AaShadowNav", "AaProbe", "AaProjectionDecoder",
+              "NoCheckTrustManager", "HuApps", "AaVideoSink", "AaPeer",
+              "BoxConnector", "BoxHandshake", "BoxNoLinkException",
+              "BoxFlasher", "BoxFlashProto", "BoxFw",
+              "UpgradeNotice", "Upgrade30Notice", "Upgrade40Notice", "AaServerHintCard",
+              "HeadswapStatus", "HomeLogic", "HomeState", "ManualServerCheck",
+              "ServerFailures", "ServerProbe", "ProbeResult",
+          )
+          prefix = "Lcom/yegorkapomidorka/headswap/"
+          patterns = {name: re.compile(re.escape(prefix.encode()) + rb"(?:[^;\x00\s/]+/)*" + name.encode() + rb"(?:;|\$)") for name in forbidden}
+          with zipfile.ZipFile("dist/d-stream-1.0.0-debug.apk") as apk:
+              dex_names = [n for n in apk.namelist() if re.fullmatch(r"classes(?:\d+)?\.dex", n)]
+              assert dex_names, "No DEX files"
+              found = sorted({name for dex in dex_names for name, pattern in patterns.items() if pattern.search(apk.read(dex))})
+              assert not found, "Retired AA type descriptors present: " + ", ".join(found)
+              print(f"AA retirement APK audit: {len(dex_names)} DEX files, {len(forbidden)} retired types absent")
+          PY
+          if grep -E '^assets/aa/(hur|jvc)/key\.pem$' "$RUNNER_TEMP/apk-entries.txt"; then
+            echo "Unexpected AA private key in laboratory APK"
+            exit 1
+          fi
+          git archive --format=zip --prefix=d-stream-1.0.0/ -o dist/d-stream-1.0.0.zip HEAD
+          git archive --format=tar.gz --prefix=d-stream-1.0.0/ -o dist/d-stream-1.0.0.tar.gz HEAD
+          (cd dist && sha256sum *.apk *.zip *.tar.gz > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d-stream-1.0.0-verified-lab
+          path: dist/
+          if-no-files-found: error

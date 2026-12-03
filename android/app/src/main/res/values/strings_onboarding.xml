@@ -1,35 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Onboarding step: title, numbered list (string-array), hint, buttons; short is the name in the readiness checklist. -->
-    <string name="step_aa_dev_title">Turn on Android Auto developer mode</string>
-    <string-array name="step_aa_dev_list">
-        <item>Tap “Open Android Auto”</item>
-        <item>Scroll all the way down</item>
-        <item>Tap “Version” 10 times and confirm</item>
-    </string-array>
-    <string name="step_aa_dev_primary">Open Android Auto</string>
-    <string name="step_aa_dev_short">Android Auto developer mode</string>
 
-    <string name="step_aa_unknown_title">Allow installs from unknown sources</string>
-    <string-array name="step_aa_unknown_list">
-        <item>Tap “Open Android Auto”</item>
-        <item>Tap ⋮ and choose “Developer settings”</item>
-        <item>Scroll down to “Unknown sources”</item>
-        <item>Tick the box</item>
-    </string-array>
-    <string name="step_aa_unknown_hint">Without this, Android Auto will not show apps installed outside Google Play.</string>
-    <string name="step_aa_unknown_primary">Open Android Auto</string>
-    <string name="step_aa_unknown_short">Unknown sources</string>
 
-    <string name="step_autostart_title">Start the head unit server</string>
-    <string-array name="step_autostart_list">
-        <item>Tap “Open Android Auto”</item>
-        <item>Tap ⋮ at the top right</item>
-        <item>Choose “Start head unit server”</item>
-    </string-array>
-    <string name="step_autostart_hint">You only need to turn it on once: the head unit server keeps running in the background, Headswap does not turn it off. If Android closes it on its own, turn it on again from the Android Auto settings. There is no auto-start through accessibility any more, so the head unit server has to be started by hand.</string>
-    <string name="step_autostart_primary">Open Android Auto</string>
-    <string name="step_autostart_short">Head unit server</string>
 
     <string name="step_notif_title">Turn on notifications</string>
     <string-array name="step_notif_list">
@@ -66,7 +39,7 @@
         <item>Turn Bluetooth on</item>
         <item>Connect to the head unit</item>
     </string-array>
-    <string name="step_bluetooth_hint">Needed for calls: in Android Auto they go only through Bluetooth.</string>
+    <string name="step_bluetooth_hint">Required for Bluetooth calling and compatible connection features.</string>
     <string name="step_bluetooth_primary">Open Bluetooth</string>
     <string name="step_bluetooth_short">Bluetooth for calls</string>
 
@@ -75,7 +48,7 @@
         <item>Tap “Open location settings”</item>
         <item>Turn on the “Use location” switch</item>
     </string-array>
-    <string name="step_location_hint">Without it Google Maps and other map apps in Android Auto say “location access required”.</string>
+    <string name="step_location_hint">Allows navigation apps to access location when needed.</string>
     <string name="step_location_primary">Open location settings</string>
     <string name="step_location_short">Location for Maps</string>
 

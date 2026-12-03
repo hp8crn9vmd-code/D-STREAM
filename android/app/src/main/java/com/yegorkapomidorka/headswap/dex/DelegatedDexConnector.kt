@@ -19,7 +19,7 @@ import com.yegorkapomidorka.headswap.R
 import com.yegorkapomidorka.headswap.embed.EmbeddedSessionRegistry
 import com.yegorkapomidorka.headswap.aa.AaBridgeCore
 import com.yegorkapomidorka.headswap.aa.AaLifecycle
-import com.yegorkapomidorka.headswap.aa.AaPeer
+import com.yegorkapomidorka.headswap.aa.DisplayInputPeer
 import com.yegorkapomidorka.headswap.aa.AaState
 import com.yegorkapomidorka.headswap.aa.DesktopSurfaceListener
 import com.yegorkapomidorka.headswap.aa.DesktopNavigation
@@ -39,7 +39,7 @@ import java.util.UUID
 /** Owns the privileged producer; CarLife owns its consumer Surface and single H.264 encoder. */
 class DelegatedDexConnector(context: Context, private val core: AaBridgeCore,
     private val onFailed: (DesktopFailure) -> Unit = {}) :
-    AaLifecycle, AaPeer, DesktopSurfaceListener, DesktopNavigation, TerminalSource {
+    AaLifecycle, DisplayInputPeer, DesktopSurfaceListener, DesktopNavigation, TerminalSource {
     private val context = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
     private val started = AtomicBoolean()

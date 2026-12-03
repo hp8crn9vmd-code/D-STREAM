@@ -23,7 +23,7 @@ class VolumeSwipe(
         val second = px != 0 || py != 0
         when (state) {
             State.IDLE -> {
-                if (!enabled || act != AapMessages.TOUCH_POINTER_DOWN || w <= 0 || h <= 0) return false
+                if (!enabled || act != SharedMediaInput.TOUCH_POINTER_DOWN || w <= 0 || h <= 0) return false
                 val edge = w - w * ZONE
                 if (x < edge || (second && px < edge)) return false
                 state = State.ACTIVE
@@ -34,13 +34,13 @@ class VolumeSwipe(
             }
             State.ACTIVE, State.DRAIN -> {
                 when (act) {
-                    AapMessages.TOUCH_DOWN -> {                 // UP потерян: новое касание уже не жест
+                    SharedMediaInput.TOUCH_DOWN -> {                 // UP потерян: новое касание уже не жест
                         state = State.IDLE
                         return false
                     }
-                    AapMessages.TOUCH_UP, 3 -> state = State.IDLE
-                    AapMessages.TOUCH_POINTER_UP -> state = State.DRAIN
-                    AapMessages.TOUCH_MOVE -> if (state == State.ACTIVE && second) {
+                    SharedMediaInput.TOUCH_UP, 3 -> state = State.IDLE
+                    SharedMediaInput.TOUCH_POINTER_UP -> state = State.DRAIN
+                    SharedMediaInput.TOUCH_MOVE -> if (state == State.ACTIVE && second) {
                         val cur = (y + py) / 2
                         var steps = 0
                         while (anchorY - cur >= stepPx) { anchorY -= stepPx; steps++ }
