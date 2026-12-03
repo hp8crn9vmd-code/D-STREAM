@@ -21,7 +21,7 @@ object LegacyWlPolicy {
     /** null - ничего не делать: бокс сам рвёт Bluetooth, как только поднялся его Wi-Fi, отбоя по ACL у него нет. */
     fun aclCmd(mode: WlMode, connected: Boolean): LegacyAclCmd? = when {
         mode == WlMode.BOX -> if (connected) LegacyAclCmd.BOX_AUTO else null
-        else -> if (connected) LegacyAclCmd.CAR_AUTO else LegacyLegacyAclCmd.CAR_AUTO_OFF
+        else -> if (connected) LegacyAclCmd.CAR_AUTO else LegacyAclCmd.CAR_AUTO_OFF
     }
 
     /** Стартовать ли бокс по ACL_CONNECTED: не после «Стопа», пока с прошлого ACL-события бокса прошло меньше [BOX_MUTE_GAP_MS]. */
