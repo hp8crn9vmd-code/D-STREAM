@@ -27,6 +27,7 @@ internal class CarVoiceDispatch(
     private val context: Context,
     private val displayId: () -> Int,
     private val connected: () -> Boolean,
+    private val parkedVerified: () -> Boolean = { false },
 ) {
     private fun ownsCarDisplay(): Boolean =
         connected() && DesktopAppCatalog.ownsDisplay(displayId(), DexState.displayId) &&
@@ -43,7 +44,7 @@ internal class CarVoiceDispatch(
         }
     }
 
-    private fun open(ref: AppRef): VoiceExecution.Outcome {
+    private fun isSelected(ref: AppRef): Boolean {
         val pm = context.packageManager
         val dialer = context.getSystemService(TelecomManager::class.java)?.defaultDialerPackage
         // Re-read the profile and live launcher components rather than trust old recognition state.
@@ -54,9 +55,13 @@ internal class CarVoiceDispatch(
             }
             .distinct()
         val selected = DriveProfile.slots(LauncherPrefs(context).driveProfile, installed, context.packageName, dialer, false)
-        if (DriveProfile.visibleApps(selected).none {
-                it.ref == ref && it.availability == DriveProfile.Availability.AVAILABLE
-            } || !ownsCarDisplay()) return VoiceExecution.Outcome.REJECTED
+        return DriveProfile.visibleApps(selected).any {
+            it.ref == ref && it.availability == DriveProfile.Availability.AVAILABLE
+        }
+    }
+
+    private fun open(ref: AppRef): VoiceExecution.Outcome {
+        if (!isSelected(ref) || !ownsCarDisplay()) return VoiceExecution.Outcome.REJECTED
         return if (LauncherActions.submitApp(ref)) VoiceExecution.Outcome.SUBMITTED
         else VoiceExecution.Outcome.REJECTED
     }
@@ -114,6 +119,39 @@ internal class CarVoiceDispatch(
         return runCatching {
             telecom.placeCall(Uri.fromParts("tel", contact.number, null), Bundle())
             VoiceExecution.Outcome.SUBMITTED
+        }.getOrDefault(VoiceExecution.Outcome.FAILED)
+    }
+
+    /**
+     * Draft-only fallback. It requires a verified parked state because final sending
+     * remains a user interaction. Never simulate the WhatsApp Send button.
+     */
+    fun dispatchMessage(contact: VoiceContact.Target, app: AppRef, body: String): VoiceExecution.Outcome {
+        if (Looper.myLooper() != Looper.getMainLooper() || !ownsCarDisplay() || !parkedVerified())
+            return VoiceExecution.Outcome.REJECTED
+        val uri = VoiceWhatsApp.draftUri(app, contact, body) ?: return VoiceExecution.Outcome.REJECTED
+        if (context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED ||
+            !isSelected(app)) return VoiceExecution.Outcome.REJECTED
+        if (Build.VERSION.SDK_INT < 29 ||
+            !context.packageManager.hasSystemFeature(PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS))
+            return VoiceExecution.Outcome.UNSUPPORTED
+        val parent = displayId()
+        val target = EmbedHost.voiceAppTarget(parent, app) ?: return VoiceExecution.Outcome.REJECTED
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(app.pkg)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val manager = context.getSystemService(ActivityManager::class.java) ?: return VoiceExecution.Outcome.UNSUPPORTED
+        val displays = context.getSystemService(DisplayManager::class.java) ?: return VoiceExecution.Outcome.UNSUPPORTED
+        if (intent.resolveActivity(context.packageManager) == null ||
+            displays.getDisplay(target.child)?.isValid != true ||
+            !manager.isActivityStartAllowedOnDisplay(context, target.child, intent))
+            return VoiceExecution.Outcome.REJECTED
+        if (!ownsCarDisplay() || !parkedVerified() || displayId() != parent ||
+            context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED ||
+            !isSelected(app) || EmbedHost.voiceAppTarget(parent, app) != target)
+            return VoiceExecution.Outcome.REJECTED
+        return runCatching {
+            context.startActivity(intent, ActivityOptions.makeBasic().setLaunchDisplayId(target.child).toBundle())
+            VoiceExecution.Outcome.DRAFT_SUBMITTED
         }.getOrDefault(VoiceExecution.Outcome.FAILED)
     }
 
