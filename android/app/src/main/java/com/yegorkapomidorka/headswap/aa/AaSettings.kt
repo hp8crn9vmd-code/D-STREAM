@@ -62,7 +62,7 @@ class AaPrefs(ctx: Context) {
      */
     var bridgeMode: BridgeMode
         get() = BridgeMode.parse(sp.getString("bridgeMode", BridgeMode.DEFAULT.key))
-        set(v) = sp.edit().putString("bridgeMode", v.key).apply()
+        set(v) = sp.edit().putString("bridgeMode", BridgeMode.DESKTOP.key).apply()
 
     /**
      * Свой IDR раз в 2 с в прямом проброске (IdrSplice, ADR 0005), раздел для разработчиков. По умолчанию включён;
