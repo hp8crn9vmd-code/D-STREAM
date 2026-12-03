@@ -39,7 +39,7 @@
         <item>Activez le Bluetooth</item>
         <item>Connectez-vous à l\'autoradio</item>
     </string-array>
-    <string name="step_bluetooth_hint">Nécessaire pour les appels : dans Android Auto, ils passent uniquement par le Bluetooth.</string>
+    <string name="step_bluetooth_hint">Requis pour les appels Bluetooth et les fonctions de connexion compatibles.</string>
     <string name="step_bluetooth_primary">Ouvrir le Bluetooth</string>
     <string name="step_bluetooth_short">Bluetooth pour les appels</string>
 
@@ -48,7 +48,7 @@
         <item>Appuyez sur « Ouvrir les réglages de localisation »</item>
         <item>Activez l\'interrupteur « Utiliser la localisation »</item>
     </string-array>
-    <string name="step_location_hint">Sans elle, Google Maps et les autres applis de cartes d\'Android Auto affichent « accès à la localisation requis ».</string>
+    <string name="step_location_hint">Permet aux applications de navigation d’accéder à la localisation si nécessaire.</string>
     <string name="step_location_primary">Ouvrir les réglages de localisation</string>
     <string name="step_location_short">Localisation pour Maps</string>
 
