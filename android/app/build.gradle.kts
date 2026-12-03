@@ -5,9 +5,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// Release key lives outside the project: %USERPROFILE%\.android-keys\headswap-release.properties
+// Release key lives outside the project: %USERPROFILE%\.android-keys\d-stream-release.properties
 val releaseProps = Properties().apply {
-    val f = file("${System.getProperty("user.home")}/.android-keys/headswap-release.properties")
+    val f = file("${System.getProperty("user.home")}/.android-keys/d-stream-release.properties")
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
@@ -16,11 +16,11 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.yegorkapomidorka.headswap"
+        applicationId = "com.dstream.app"
         minSdk = 29
         targetSdk = 37
-        versionCode = 84
-        versionName = "4.4.0"
+        versionCode = 1
+        versionName = "1.0.0"
         // «По воздуху» (беспровод): с 2.0.0 включён во всех сборках; выключить для проверки: gradlew assembleRelease -Pwlbeta=false
         buildConfigField("boolean", "WIRELESS_BETA", (project.findProperty("wlbeta") != "false").toString())
     }
