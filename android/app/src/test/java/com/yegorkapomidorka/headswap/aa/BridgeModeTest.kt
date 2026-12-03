@@ -28,18 +28,18 @@ class BridgeModeTest {
         override fun getSharedPreferences(name: String, mode: Int): SharedPreferences = prefs
     }
 
-    @Test fun defaultIsAndroidAutoAndJunkFallsBackToIt() {
-        assertEquals(BridgeMode.ANDROID_AUTO, BridgeMode.DEFAULT)
-        assertEquals(BridgeMode.ANDROID_AUTO, BridgeMode.parse(null))
-        assertEquals(BridgeMode.ANDROID_AUTO, BridgeMode.parse(""))
-        assertEquals(BridgeMode.ANDROID_AUTO, BridgeMode.parse("DESKTOP"))      // ключ, а не имя константы
-        assertEquals(BridgeMode.ANDROID_AUTO, BridgeMode.parse("aa"))
+    @Test fun defaultIsIndependentDisplayAndLegacyKeysMigrate() {
+        assertEquals(BridgeMode.DESKTOP, BridgeMode.DEFAULT)
+        assertEquals(BridgeMode.DESKTOP, BridgeMode.parse(null))
+        assertEquals(BridgeMode.DESKTOP, BridgeMode.parse(""))
+        assertEquals(BridgeMode.DESKTOP, BridgeMode.parse("DESKTOP"))      // ключ, а не имя константы
+        assertEquals(BridgeMode.DESKTOP, BridgeMode.parse("aa"))
         assertEquals(BridgeMode.DESKTOP, BridgeMode.parse("desktop"))
     }
 
     @Test fun keysAreUniqueAndRoundTrip() {
         assertEquals(BridgeMode.values().size, BridgeMode.values().map { it.key }.toSet().size)
-        for (m in BridgeMode.values()) assertEquals(m, BridgeMode.parse(m.key))
+        for (m in BridgeMode.values()) assertEquals(BridgeMode.DESKTOP, BridgeMode.parse(m.key))
     }
 
     @Test fun desktopIsAndroid13Plus() {
@@ -50,17 +50,17 @@ class BridgeModeTest {
         assertTrue(BridgeMode.desktopSupported(37))
     }
 
-    @Test fun effectiveModeBelowAndroid13IsAlwaysAndroidAuto() {
+    @Test fun effectiveModeNeverFallsBackToAndroidAuto() {
         for (sdk in listOf(0, 29, 31, 32)) {
-            assertEquals(BridgeMode.ANDROID_AUTO, BridgeMode.effective(BridgeMode.DESKTOP, sdk))
-            assertEquals(BridgeMode.ANDROID_AUTO, BridgeMode.effective(BridgeMode.ANDROID_AUTO, sdk))
+            assertEquals(BridgeMode.DESKTOP, BridgeMode.effective(BridgeMode.DESKTOP, sdk))
+            assertEquals(BridgeMode.DESKTOP, BridgeMode.effective(BridgeMode.ANDROID_AUTO, sdk))
         }
     }
 
-    @Test fun effectiveModeOnAndroid13PlusFollowsTheSetting() {
+    @Test fun effectiveModeOnSupportedAndroidIsAlwaysIndependent() {
         for (sdk in listOf(33, 34, 36, 37)) {
             assertEquals(BridgeMode.DESKTOP, BridgeMode.effective(BridgeMode.DESKTOP, sdk))
-            assertEquals(BridgeMode.ANDROID_AUTO, BridgeMode.effective(BridgeMode.ANDROID_AUTO, sdk))
+            assertEquals(BridgeMode.DESKTOP, BridgeMode.effective(BridgeMode.ANDROID_AUTO, sdk))
         }
     }
 
@@ -68,22 +68,22 @@ class BridgeModeTest {
         for (a in BridgeMode.values()) for (b in BridgeMode.values()) assertEquals(a == b, BridgeMode.hostReusable(a, b))
     }
 
-    @Test fun freshInstallIsAndroidAutoAndTheChoiceSurvivesNewPreferenceInstances() {
+    @Test fun freshInstallIsIndependentAndLegacyWritesMigrate() {
         val context = MemoryPrefs()
-        assertEquals(BridgeMode.ANDROID_AUTO, AaPrefs(context).bridgeMode)
+        assertEquals(BridgeMode.DESKTOP, AaPrefs(context).bridgeMode)
         AaPrefs(context).bridgeMode = BridgeMode.DESKTOP
         assertEquals(BridgeMode.DESKTOP, AaPrefs(context).bridgeMode)
         assertEquals("desktop", context.values["bridgeMode"])
         AaPrefs(context).bridgeMode = BridgeMode.ANDROID_AUTO
-        assertEquals(BridgeMode.ANDROID_AUTO, AaPrefs(context).bridgeMode)
+        assertEquals(BridgeMode.DESKTOP, AaPrefs(context).bridgeMode)
     }
 
-    @Test fun storedDesktopOnOldAndroidStaysStoredButIsAppliedAsAndroidAuto() {
+    @Test fun legacySdkNeverSelectsAndroidAuto() {
         val context = MemoryPrefs()
         AaPrefs(context).bridgeMode = BridgeMode.DESKTOP
         val stored = AaPrefs(context).bridgeMode
         assertEquals(BridgeMode.DESKTOP, stored)      // после обновления до Android 13 выбор не потерян
-        assertEquals(BridgeMode.ANDROID_AUTO, BridgeMode.effective(stored, 31))
+        assertEquals(BridgeMode.DESKTOP, BridgeMode.effective(stored, 31))
         assertEquals(BridgeMode.DESKTOP, BridgeMode.effective(stored, 34))
     }
 }
