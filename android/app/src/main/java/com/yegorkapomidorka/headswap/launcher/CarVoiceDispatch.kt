@@ -43,9 +43,58 @@ internal class CarVoiceDispatch(
             is VoiceCommandPolicy.Action.Volume -> volume(action.direction)
             is VoiceCommandPolicy.Action.Navigate -> navigate(action.destination)
             is VoiceCommandPolicy.Action.SearchMusic -> media.dispatch(action.ref.pkg, VoiceMedia.Operation.SEARCH, action.query) { ownsCarDisplay() && isSelected(action.ref) }
+            is VoiceCommandPolicy.Action.Ui -> controlUi(action)
             is VoiceCommandPolicy.Action.Media -> media.dispatch(action.ref.pkg, action.operation, null) { ownsCarDisplay() && isSelected(action.ref) }
             else -> VoiceExecution.Outcome.UNSUPPORTED
         }
+    }
+
+    fun uiState(): VoiceUi.State {
+        val area = LauncherModel.area
+        val embedded = area is Area.App || area == Area.Navigator
+        val parent = displayId()
+        val ref = when (area) {
+            is Area.App -> area.ref
+            Area.Navigator -> EmbedHost.nav.wantKey?.let(AppRef::parse)
+            else -> null
+        }
+        val target = if (ref == null || !ownsCarDisplay()) null else
+            if (area == Area.Navigator) EmbedHost.voiceNavTarget(parent) else EmbedHost.voiceAppTarget(parent, ref)
+        val window = if (ref != null && target != null) VoiceUi.Window(ref,parent,target.child,target.leaseHandle,area == Area.Navigator) else null
+        return VoiceUi.State(window,embedded,parkedVerified())
+    }
+
+    private fun controlUi(action: VoiceCommandPolicy.Action.Ui): VoiceExecution.Outcome {
+        val current = uiState()
+        if (current != action.state || !VoiceUi.allowed(action.operation,current) || !ownsCarDisplay())
+            return VoiceExecution.Outcome.REJECTED
+        when (action.operation) {
+            VoiceUi.Operation.HOME -> LauncherActions.home()
+            VoiceUi.Operation.SETTINGS -> {
+                if (LauncherModel.area != Area.Settings) LauncherActions.openSettings()
+            }
+            VoiceUi.Operation.CALLS -> LauncherActions.openCalls()
+            VoiceUi.Operation.BACK -> {
+                if (!current.embedded) {
+                    if (LauncherModel.area == Area.Settings && LauncherModel.settingsBack()) Unit
+                    else LauncherModel.back()
+                } else {
+                    val window = current.window ?: return VoiceExecution.Outcome.REJECTED
+                    if (!isSelected(window.ref)) return VoiceExecution.Outcome.REJECTED
+                    return if (EmbedHost.submitVoiceUi(window,action.operation) {
+                        ownsCarDisplay() && isSelected(window.ref)
+                    }) VoiceExecution.Outcome.SUBMITTED else VoiceExecution.Outcome.REJECTED
+                }
+            }
+            else -> {
+                val window = current.window ?: return VoiceExecution.Outcome.REJECTED
+                if (!isSelected(window.ref)) return VoiceExecution.Outcome.REJECTED
+                return if (EmbedHost.submitVoiceUi(window,action.operation) {
+                    ownsCarDisplay() && parkedVerified() && isSelected(window.ref)
+                }) VoiceExecution.Outcome.SUBMITTED else VoiceExecution.Outcome.REJECTED
+            }
+        }
+        return VoiceExecution.Outcome.SUBMITTED
     }
 
     private fun isSelected(ref: AppRef): Boolean {
