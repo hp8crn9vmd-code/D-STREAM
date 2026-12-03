@@ -62,6 +62,19 @@ class OneShotVoice {
         return listOf(Effect.StopWakeDetector, Effect.StartCapture(sessionId))
     }
 
+    /** A trusted adapter may deliver a verified wake plus one complete command in a single utterance.
+     * The wake name and command must be separately identified by that adapter.
+     */
+    fun wakeWithCommand(name: String, text: String, now: Long): List<Effect> {
+        if (text.isBlank()) return wake(name, now)
+        val time = clock(now)
+        if (phase != Phase.WAITING_WAKE || name.trim().lowercase(java.util.Locale.ROOT) !in WAKE_NAMES) return emptyList()
+        sessionId++
+        phase = Phase.EXECUTING
+        deadline = time + EXECUTION_TIMEOUT_MS
+        return listOf(Effect.StopWakeDetector, Effect.Execute(sessionId, text.trim()))
+    }
+
     /** Consume one final recognition result. Late/duplicate results cannot start another action. */
     fun command(id: Long, text: String, now: Long): List<Effect> {
         val time = clock(now)
