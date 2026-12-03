@@ -3528,10 +3528,10 @@ class AaBridgeCore(
             0x07 to -1,     // SELECTOR_PREVIOUS -> против часовой
         )
 
-        const val TEXT_CONNECTING = "Подключаю Android Auto..."
-        const val TEXT_START_SERVER = "Запустите сервер ГУ в Android Auto"
-        const val TEXT_WAIT_FRAME = "Android Auto: жду кадр..."
-        const val TEXT_AA_LOST = "Android Auto отключился, переподключаю..."
+        const val TEXT_CONNECTING = "Подключаю независимый дисплей..."
+        const val TEXT_START_SERVER = "Ожидаю готовности источника изображения"
+        const val TEXT_WAIT_FRAME = "Ожидаю кадр дисплея..."
+        const val TEXT_AA_LOST = "Источник изображения отключился, переподключаю..."
         const val DESAY_MANUFACTURER = "Desay SV Automotive"
         /** STATISTIC_INFO.channel у Toyota с Desay G6SA: RAV4 XA50, bZ4X (h1334), Venza 2. */
         val TOYOTA_DESAY_CHANNELS = setOf("21050015", "21050016", "21050023")
