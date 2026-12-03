@@ -3,6 +3,8 @@ package com.yegorkapomidorka.headswap.launcher
 import android.Manifest
 import android.app.ActivityManager
 import android.app.ActivityOptions
+import android.app.SearchManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -45,6 +47,7 @@ internal class CarVoiceDispatch(
             is VoiceCommandPolicy.Action.Navigate -> navigate(action.destination)
             is VoiceCommandPolicy.Action.SearchMusic -> media.dispatch(action.ref.pkg, VoiceMedia.Operation.SEARCH, action.query) { ownsCarDisplay() && isSelected(action.ref) }
             is VoiceCommandPolicy.Action.Ui -> controlUi(action)
+            is VoiceCommandPolicy.Action.AppSearch -> searchApp(action)
             is VoiceCommandPolicy.Action.Media -> media.dispatch(action.ref.pkg, action.operation, null) { ownsCarDisplay() && isSelected(action.ref) }
             else -> VoiceExecution.Outcome.UNSUPPORTED
         }
@@ -96,6 +99,48 @@ internal class CarVoiceDispatch(
             }
         }
         return VoiceExecution.Outcome.SUBMITTED
+    }
+
+    /** Use only public search entry points resolved inside the selected package. */
+    private fun searchApp(action: VoiceCommandPolicy.Action.AppSearch): VoiceExecution.Outcome {
+        val window = action.window
+        fun stillAllowed(): Boolean {
+            val current = uiState()
+            return ownsCarDisplay() && voiceInputAllowed() && VoiceAppSearch.eligible(current) &&
+                current.window == window && isSelected(window.ref)
+        }
+        if (!VoiceAppSearch.valid(action.query) || !stillAllowed()) return VoiceExecution.Outcome.REJECTED
+        if (Build.VERSION.SDK_INT < 29 ||
+            !context.packageManager.hasSystemFeature(PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS))
+            return VoiceExecution.Outcome.UNSUPPORTED
+        val intent = when (VoiceAppSearch.route(window)) {
+            VoiceAppSearch.Route.MAPS -> {
+                val uri = VoiceAppSearch.mapsUri(action.query) ?: return VoiceExecution.Outcome.REJECTED
+                Intent(Intent.ACTION_VIEW, Uri.parse(uri))
+            }
+            VoiceAppSearch.Route.ANDROID_SEARCH -> Intent(Intent.ACTION_SEARCH)
+                .putExtra(SearchManager.QUERY, action.query)
+        }.setPackage(window.ref.pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val handlers = context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            .mapNotNull { result ->
+                val info = result.activityInfo ?: return@mapNotNull null
+                if (!info.exported || !info.enabled || !info.applicationInfo.enabled ||
+                    info.packageName != window.ref.pkg ||
+                    (info.permission != null && context.checkSelfPermission(info.permission) != PackageManager.PERMISSION_GRANTED))
+                    return@mapNotNull null
+                ComponentName(info.packageName, info.name)
+            }.distinct()
+        val handler = handlers.singleOrNull() ?: return VoiceExecution.Outcome.UNSUPPORTED
+        intent.component = handler
+        val manager = context.getSystemService(ActivityManager::class.java) ?: return VoiceExecution.Outcome.UNSUPPORTED
+        val displays = context.getSystemService(DisplayManager::class.java) ?: return VoiceExecution.Outcome.UNSUPPORTED
+        if (displays.getDisplay(window.child)?.isValid != true ||
+            !manager.isActivityStartAllowedOnDisplay(context, window.child, intent) || !stillAllowed())
+            return VoiceExecution.Outcome.REJECTED
+        return runCatching {
+            context.startActivity(intent, ActivityOptions.makeBasic().setLaunchDisplayId(window.child).toBundle())
+            VoiceExecution.Outcome.SUBMITTED
+        }.getOrDefault(VoiceExecution.Outcome.FAILED)
     }
 
     private fun isSelected(ref: AppRef): Boolean {
