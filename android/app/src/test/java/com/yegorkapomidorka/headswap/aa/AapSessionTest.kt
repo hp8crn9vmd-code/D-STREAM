@@ -22,7 +22,7 @@ import com.yegorkapomidorka.headswap.aa.AapMessages as M
  * каналы, видео с фрагментацией, ping, фокус, touch, ByeBye в обе стороны и чистый конец сокета.
  */
 class AapSessionTest {
-    open class Sink : AaVideoSink {
+    open class Sink : DisplayVideoSink {
         val configs = CopyOnWriteArrayList<ByteArray>()
         val frames = CopyOnWriteArrayList<Pair<ByteArray, Long>>()
         override fun onCodecConfig(annexB: ByteArray) {
