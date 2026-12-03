@@ -28,6 +28,7 @@ internal class AndroidPcmWakeDetector(
     private val ctx = context.applicationContext
     @Volatile private var running = false
     @Volatile private var failed = false
+    @Volatile private var hitDelivered = false
     private var thread: Thread? = null
     private val sampleRate = 16_000
     private val frameSize = 320 // 20 ms, signed PCM16, mono
@@ -36,7 +37,7 @@ internal class AndroidPcmWakeDetector(
         allowed() && ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
     }.getOrDefault(false)
 
-    override fun healthy(): Boolean = running && !failed && thread?.isAlive == true
+    override fun healthy(): Boolean = !failed && (hitDelivered || (running && thread?.isAlive == true))
 
     override fun start(callback: (VoiceWakeGate.Hit) -> Unit): Boolean {
         if (Build.VERSION.SDK_INT < 29 || thread != null || failed ||
@@ -52,6 +53,7 @@ internal class AndroidPcmWakeDetector(
             record.release()
             return false
         }
+        hitDelivered = false
         running = true
         val worker = Thread({
             val frame = ShortArray(frameSize)
@@ -81,6 +83,7 @@ internal class AndroidPcmWakeDetector(
                     filled = 0
                     if (running && permitted() && hit != null && hit.first in model.names &&
                         hit.second.isFinite() && hit.second in 0.90f..1f) {
+                        hitDelivered = true
                         callback(VoiceWakeGate.Hit(hit.first,hit.second,SystemClock.elapsedRealtime()))
                         break
                     }
@@ -116,6 +119,7 @@ internal class AndroidPcmWakeDetector(
             error("wake recorder cleanup not confirmed")
         }
         thread = null
+        hitDelivered = false
         if (failed) error("wake recorder failed")
     }
 }
