@@ -14,9 +14,11 @@ object VoiceCommandPolicy {
         data class Message(val ref: AppRef, val contact: String, val body: String) : Action
         data class SearchMusic(val ref: AppRef, val query: String) : Action
         data class Volume(val direction: Int) : Action
+        data class Media(val ref: AppRef, val operation: VoiceMedia.Operation) : Action
     }
 
-    data class App(val ref: AppRef, val label: String, val musicSearchSupported: Boolean = false)
+    data class App(val ref: AppRef, val label: String, val musicSearchSupported: Boolean = false,
+                   val mediaOperations: Set<VoiceMedia.Operation> = emptySet())
     data class Context(val slots: List<DriveProfile.Slot>, val apps: List<App>,
                        val musicPackage: String? = null)
     enum class Reason { UNRECOGNIZED, MISSING_ARGUMENT, NOT_AVAILABLE, AMBIGUOUS, NOT_SELECTED, INVALID_INPUT }
@@ -88,10 +90,26 @@ object VoiceCommandPolicy {
             if (refs.size != 1) return reject(Reason.AMBIGUOUS)
             return Result.Ready(Action.Message(refs.single(), recipient, body), true)
         }
+        val operation = when (text) {
+            "شغل الموسيقى", "استأنف الموسيقى", "play music", "resume music" -> VoiceMedia.Operation.PLAY
+            "اوقف الموسيقى", "اوقف الموسيقى مؤقتا", "pause music" -> VoiceMedia.Operation.PAUSE
+            "الاغنية التالية", "next song", "next track" -> VoiceMedia.Operation.NEXT
+            "الاغنية السابقة", "previous song", "previous track" -> VoiceMedia.Operation.PREVIOUS
+            else -> null
+        }
+        if (operation != null) {
+            val choices = ctx.apps.filter { app ->
+                operation in app.mediaOperations && available(ctx).any { it.ref == app.ref } &&
+                    (ctx.musicPackage == null || ctx.musicPackage == app.ref.pkg)
+            }.distinctBy { it.ref }
+            if (choices.isEmpty()) return reject(Reason.NOT_AVAILABLE)
+            if (choices.size != 1) return reject(Reason.AMBIGUOUS)
+            return Result.Ready(Action.Media(choices.single().ref, operation))
+        }
         matches(raw, listOf("ابحث عن اغنية", "ابحث عن موسيقى", "search for song"))?.let { query ->
             if (query.isBlank()) return reject(Reason.MISSING_ARGUMENT)
             val choices = ctx.apps.filter { app ->
-                app.musicSearchSupported && available(ctx).any { it.ref == app.ref } &&
+                (app.musicSearchSupported || VoiceMedia.Operation.SEARCH in app.mediaOperations) && available(ctx).any { it.ref == app.ref } &&
                     (ctx.musicPackage == null || ctx.musicPackage == app.ref.pkg)
             }.distinctBy { it.ref }
             if (choices.isEmpty()) return reject(Reason.NOT_AVAILABLE)
