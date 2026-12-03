@@ -100,7 +100,7 @@ private object NoLink : CarlifeLink {
 enum class PhoneCall { IDLE, RINGING, ACTIVE }
 
 /**
- * Логика моста AA -> CarLife без Android и сокетов: приём видео от AA как AaVideoSink, правила первого
+ * Логика моста AA -> CarLife без Android и сокетов: приём видео от AA как DisplayVideoSink, правила первого
  * сообщения для CarLife (SPS+PPS+IDR в одном), переключение заглушка/AA, маппинг тачей, запрос ключевого кадра.
  */
 class AaBridgeCore(
@@ -114,10 +114,10 @@ class AaBridgeCore(
     private val disconnectedText: String = TEXT_AA_LOST,
     /** «Запустите сервер ГУ» на заглушке; в приложении из ресурсов (язык интерфейса), в тестах константа. */
     val startServerText: String = TEXT_START_SERVER,
-) : AaVideoSink, AaAudioSink, AaMicSink, AaMetaSink, TranscodeOutput, RefPictureSink {
+) : DisplayVideoSink, AaAudioSink, AaMicSink, AaMetaSink, TranscodeOutput, RefPictureSink {
     enum class Source { PLACEHOLDER, AA }
 
-    @Volatile var peer: AaPeer? = null
+    @Volatile var peer: DisplayInputPeer? = null
         set(v) {
             synchronized(touchLock) {
                 field = v
@@ -995,7 +995,7 @@ class AaBridgeCore(
         }
     }
 
-    private fun sendPauseKey(p: AaPeer) {
+    private fun sendPauseKey(p: DisplayInputPeer) {
         lastPauseKeyMs = clockMs()
         p.sendKey(KEYCODE_MEDIA_PAUSE)
     }
@@ -1473,7 +1473,7 @@ class AaBridgeCore(
     }
 
     /** Все активные пальцы -> AA одним событием; лог как до мультитача для одного пальца. */
-    private fun sendFingers(p: AaPeer, act: Int, index: Int, name: String) {
+    private fun sendFingers(p: DisplayInputPeer, act: Int, index: Int, name: String) {
         val mode = videoMode
         val points = fingers.map { f ->
             val (ax, ay) = mode.mapTouch(f.x, f.y)
