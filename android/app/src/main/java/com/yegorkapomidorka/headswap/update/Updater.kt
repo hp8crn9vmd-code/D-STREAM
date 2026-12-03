@@ -126,7 +126,7 @@ object Updater {
             cleaned = true
             val cur = installedVersion(ctx)
             File(ctx.cacheDir, "update").listFiles()
-                ?.filter { !UpdateLogic.isNewer(it.name.removePrefix("headswap-").removeSuffix(".apk"), cur) }
+                ?.filter { !UpdateLogic.isNewer(it.name.removePrefix("d-stream-").removeSuffix(".apk"), cur) }
                 ?.forEach { it.delete() }
         }
         val p = UpdatePrefs(ctx)
@@ -326,7 +326,7 @@ object Updater {
     private fun open(url: String, app: Context): HttpURLConnection = (URL(url).openConnection() as HttpURLConnection).apply {
         connectTimeout = 15_000
         readTimeout = 30_000
-        setRequestProperty("User-Agent", "Headswap/${installedVersion(app)} (Android ${Build.VERSION.RELEASE})")
+        setRequestProperty("User-Agent", "D-STREAM/${installedVersion(app)} (Android ${Build.VERSION.RELEASE})")
     }
 
     private fun fetchLatest(app: Context): UpdateLogic.Release {
@@ -343,7 +343,7 @@ object Updater {
         return fetchFromPage(app)
     }
 
-    /** Без API: github.com/.../releases/latest отвечает редиректом на страницу тега; APK по имени headswap-<версия>.apk. */
+    /** Без API: github.com/.../releases/latest отвечает редиректом на страницу тега; APK по имени d-stream-<версия>.apk. */
     private fun fetchFromPage(app: Context): UpdateLogic.Release {
         val c = open(UpdateLogic.PAGE_LATEST, app)
         c.instanceFollowRedirects = false
@@ -380,7 +380,7 @@ object Updater {
     /** APK в cacheDir/update; уже скачанный и совпавший по размеру и SHA-256 не качаем заново (установку могли отменить). */
     private fun fetchApk(app: Context, rel: UpdateLogic.Release): File {
         val dir = File(app.cacheDir, "update").apply { mkdirs() }
-        val f = File(dir, "headswap-${rel.version}.apk")
+        val f = File(dir, "d-stream-${rel.version}.apk")
         if (f.isFile && rel.size > 0 && f.length() == rel.size && (rel.sha256 == null || sha256(f) == rel.sha256)) {
             AppLog.i("обновление: ${f.name} уже скачан")
             return f
@@ -426,7 +426,7 @@ object Updater {
         val arc = pm.getPackageArchiveInfo(f.path, 0)
         if (arc == null || arc.packageName != app.packageName) {
             f.delete()
-            throw Fail(UiText.res(R.string.upd_err_not_apk), "скачан не APK Headswap: ${arc?.packageName}")
+            throw Fail(UiText.res(R.string.upd_err_not_apk), "скачан не APK D-STREAM: ${arc?.packageName}")
         }
         val cur = pm.getPackageInfo(app.packageName, 0)
         if (arc.longVersionCode <= cur.longVersionCode) {
@@ -446,7 +446,7 @@ object Updater {
         val id = installer.createSession(params)
         try {
             installer.openSession(id).use { s ->
-                s.openWrite("headswap.apk", 0, f.length()).use { out ->
+                s.openWrite("d-stream.apk", 0, f.length()).use { out ->
                     f.inputStream().use { it.copyTo(out) }
                     s.fsync(out)
                 }
