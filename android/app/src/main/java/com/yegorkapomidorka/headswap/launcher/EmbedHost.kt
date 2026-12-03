@@ -167,6 +167,20 @@ internal object EmbedHost {
         return VoiceNavigation.Target(parent, nav.leaseDisplay, child, handle, true, true).takeIf { it.eligible() }
     }
 
+    /** A draft may only enter the already-ready, exact app component in this car lease. */
+    fun voiceAppTarget(parent: Int, ref: AppRef): VoiceNavigation.Target? {
+        val handle = app.handle
+        val key = ref.key
+        if (handle <= 0 || app.leaseDisplay != parent || app.wantKey != key ||
+            app.launchedKey != key || app.status != EmbedStatus.READY ||
+            app.lastState != TaskCheck.TOP || app.carHost) return null
+        val child = runCatching { EmbeddedSessionRegistry.childDisplayId(uid, handle) }.getOrDefault(-1)
+        if (app.handle != handle || app.wantKey != key || app.launchedKey != key ||
+            app.leaseDisplay != parent || app.status != EmbedStatus.READY ||
+            app.lastState != TaskCheck.TOP || app.carHost || DexState.displayId != parent) return null
+        return VoiceNavigation.Target(parent, app.leaseDisplay, child, handle, true, true).takeIf { it.eligible() }
+    }
+
     // --- вызовы с главного потока ---
 
     /** Нужное содержимое и размер слота. Тот же ключ и размер - ничего не происходит. [fullW]x[fullH] - на весь экран. */
