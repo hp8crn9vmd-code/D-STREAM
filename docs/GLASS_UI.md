@@ -14,3 +14,11 @@ Tests: light/dark contrast samples, fallback and blend bounds. Reuse existing bu
 05. Accessibility, screenshot/device verification and performance regression.
 
 All changes on a separate design branch; main is the accepted retirement baseline. Physical CarLife compatibility and independent-display activation remain unverified.
+
+## Visual direction — restrained automotive glass
+
+Original signal-lane D monogram, strong typography, calm neutral surfaces, single state accent, thin rules and modest rounded corners. Avoid neon, decorative gradients, floating orbs, oversized pill collections, fake metrics and repeated card grids. Existing light/dark/medium themes remain. Glass is a low-cost simulated surface, not live transparency.
+
+## Phase 02 — phone dashboard (initial implementation)
+
+Rebuilt header and status hierarchy in HomeScreen. One glass status panel, neutral logo tile, live state title allowed to wrap, action controls immediately following status, compact technical state rows with dividers and wrapping secondary labels. The full body scrolls on small screens and large text settings. Header follows locale direction, wordmark remains LTR. Original status provider, button handlers, activation flow and updater callbacks remain unchanged. No invented status data. New vector mark is original to D-STREAM; launcher icon and other screens are not yet redesigned. Build, visual device screenshots and layout/accessibility checks pending.
