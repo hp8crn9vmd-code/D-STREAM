@@ -16,6 +16,7 @@ object VoiceCommandPolicy {
         data class Volume(val direction: Int) : Action
         data class Media(val ref: AppRef, val operation: VoiceMedia.Operation) : Action
         data class Ui(val operation: VoiceUi.Operation, val state: VoiceUi.State) : Action
+        data class AppSearch(val window: VoiceUi.Window, val query: String) : Action
     }
 
     data class App(val ref: AppRef, val label: String, val musicSearchSupported: Boolean = false,
@@ -79,6 +80,14 @@ object VoiceCommandPolicy {
                 return reject(Reason.NOT_SELECTED)
             if (!VoiceUi.allowed(uiOperation,ctx.ui)) return reject(Reason.NOT_AVAILABLE)
             return Result.Ready(Action.Ui(uiOperation,ctx.ui))
+        }
+
+        matches(raw, listOf("ابحث داخل التطبيق عن", "ابحث هنا عن", "search this app for", "search here for"))?.let { query ->
+            if (!VoiceAppSearch.valid(query)) return reject(Reason.MISSING_ARGUMENT)
+            if (!VoiceAppSearch.eligible(ctx.ui)) return reject(Reason.NOT_AVAILABLE)
+            val window = ctx.ui.window ?: return reject(Reason.NOT_AVAILABLE)
+            if (available(ctx).none { it.ref == window.ref }) return reject(Reason.NOT_SELECTED)
+            return Result.Ready(Action.AppSearch(window,query))
         }
 
         matches(raw, listOf("ابدأ رحلة إلى", "ابدا رحلة ل", "ابدأ رحلة الى", "خذني إلى", "navigate to"))?.let { dest ->
