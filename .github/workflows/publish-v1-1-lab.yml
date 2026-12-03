@@ -1,0 +1,44 @@
+name: Publish verified D-STREAM 1.1 lab
+on:
+  push:
+    branches: [release/v1.1-lab]
+    paths: ['.github/workflows/publish-v1-1-lab.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE_SHA: a91b969014483aa0a1c5aa5b5ac2d7166a9546e1
+      BUILD_RUN: '47199934402'
+      ARTIFACT_ID: '15772046640'
+    steps:
+      - name: Verify successful build and artifact identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/runs/$BUILD_RUN" > "$RUNNER_TEMP/run.json"
+          jq -e --arg sha "$SOURCE_SHA" '.head_sha == $sha and .status == "completed" and .conclusion == "success"' "$RUNNER_TEMP/run.json"
+          gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT_ID" > "$RUNNER_TEMP/artifact.json"
+          jq -e '.name == "d-stream-1.1-verified-lab" and .expired == false and .digest == "sha256:87f13c1691a1cbc046c9d41dc578c027bed011f527da86088eec36e70c391225"' "$RUNNER_TEMP/artifact.json"
+      - uses: actions/download-artifact@v4
+        with:
+          name: d-stream-1.1-verified-lab
+          run-id: 47199934402
+          github-token: ${{ github.token }}
+          path: verified
+      - name: Verify checksums and publish prerelease
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd verified
+          sha256sum -c SHA256SUMS.txt
+          cp d-stream-1.1-debug.apk D-STREAM-1.1.apk
+          sha256sum D-STREAM-1.1.apk > D-STREAM-1.1.apk.sha256
+          gh release create v1.1-lab D-STREAM-1.1.apk D-STREAM-1.1.apk.sha256 --repo "$GH_REPO" --target "$SOURCE_SHA" --title "D-STREAM 1.1 — Lab Edition" --prerelease --notes "Verified Android 13+ debug-signed APK, versionName 1.1, versionCode 2. Built from $SOURCE_SHA in Actions run $BUILD_RUN. System Gemini setup and current development changes. Vehicle compatibility and automatic Gemini result presentation are not field-verified. Not a production-signed release."
+          gh release view v1.1-lab --repo "$GH_REPO" --json url,tagName,isPrerelease,assets
