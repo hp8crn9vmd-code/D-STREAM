@@ -1,143 +1,161 @@
-# D-STREAM — 1.0.0
+# D-STREAM
 
-Independent Android project derived from [HeadSwap](https://github.com/YegorkaPomidorka/headswap) (GPL-3.0; original authors credited below and in the original source). This initial development version changes application branding, version, application ID and the update repository. It is not a published or tested APK release. Upstream compatibility claims below describe the original project, not verified D-STREAM results.
+**Android Auto / STREAM — one shared core, connected to the original car screen through Baidu CarLife.**
 
-## Original upstream documentation (retained for attribution and engineering reference)
+D-STREAM is an independent Android project derived from [HeadSwap](https://github.com/YegorkaPomidorka/headswap). Its target architecture combines two operating modes, smart control, shared media and connection components, and wired or wireless CarLife transport.
 
-### Headswap — Android Auto on CarLife head units
+## Architecture V2.1
 
-**English.** Headswap is an Android app that runs Android Auto on head units that only support Baidu CarLife 2.0 over USB (common on Chinese-market cars). The phone talks to Android Auto's "head unit server" on 127.0.0.1:5277 as if it were a head unit, re-encodes the 1280x720 video, and presents itself to the car as a CarLife phone over USB (AOA). Touch is mapped 1:1, audio and microphone go over USB. No dongles. Verified on a 2024 Honda Vezel. Unofficial, not affiliated with Google, Baidu or Honda. GPL-3.0.
+The following diagram defines the target architecture. It is a design specification, not a claim that every component is implemented or field-tested.
 
-![Android Auto на штатной ГУ Honda Vezel](docs/screenshot.jpg)
+```mermaid
+flowchart TD
+    subgraph PHONE["ANDROID PHONE"]
+        direction LR
+        AA["Android Auto"]
+        STREAM["STREAM"]
+    end
 
-## Что это и зачем
+    subgraph SMART["SMART CONTROL LAYER"]
+        direction TB
+        subgraph S1[" "]
+            direction LR
+            SD["Screen Discovery"]
+            CA["Capability Analyzer"]
+        end
+        subgraph S2[" "]
+            direction LR
+            AC["Auto Configuration"]
+            DO["Dynamic Optimization"]
+        end
+        VS["Verified Settings"]
+    end
 
-На многих машинах китайского рынка в штатной ГУ есть только Baidu CarLife, а Android Auto нет. Обычно это лечат донглами или заменой ГУ. Headswap обходится без них: приложение на самом телефоне делает Android Auto «головным устройством» для самого себя и перекладывает картинку и управление в CarLife, который ГУ понимает.
+    subgraph CORE["CORE"]
+        direction TB
+        subgraph C1[" "]
+            direction LR
+            VE["Video Engine"]
+            BE["Bridge Engine"]
+        end
+        subgraph C2[" "]
+            direction LR
+            TE["Touch Engine"]
+            AE["Audio Engine"]
+        end
+        subgraph C3[" "]
+            direction LR
+            PE["Protocol Engine"]
+            SE["Session Engine"]
+        end
+        subgraph C4[" "]
+            direction LR
+            DI["Diagnostics"]
+            CP["Car Profiles"]
+        end
+        subgraph C5[" "]
+            direction LR
+            AD["Adaptive Display"]
+            TR["Transport Engine"]
+        end
+    end
 
-## Как работает
+    CL["Baidu CarLife Protocol"]
+    subgraph LINK[" "]
+        direction LR
+        USB["USB AOA"]
+        WIFI["Wi-Fi"]
+    end
+    CAR["ORIGINAL CAR SCREEN"]
 
+    PHONE <--> SMART
+    SMART <--> CORE
+    CORE <--> CL
+    CL <--> USB
+    CL <--> WIFI
+    USB <--> CAR
+    WIFI <--> CAR
 ```
-телефон:  Android Auto  <->  Headswap  <->  USB (AOA, CarLife 2.0)  <->  ГУ с CarLife
-          (сервер ГУ,         (мост)
-           127.0.0.1:5277)
-```
 
-- Приложение подключается к «серверу головного устройства» Android Auto (режим разработчика AA) по TCP как head unit: версия, TLS, сервисы, видео H.264 1280x720.
-- Для ГУ оно выступает телефоном CarLife: переключается в USB-аксессуар (AOA), проходит рукопожатие CarLife 2.0 и отдаёт видео в канал VIDEO.
-- Видео перекодируется, кадр повторяется каждые 100 мс. Без этого ГУ рвёт USB на статичном экране.
-- Касания идут 1:1: координаты ГУ пересчитываются в кадр 1280x720 и уходят в AA как тач-события.
-- Звук AA и микрофон машины идут по USB (каналы CarLife), не по Bluetooth.
-- Сервер ГУ в Android Auto пользователь включает сам, один раз: приложение только открывает настройки AA (⋮ → «Вкл. сервер головного устр-ва»). Сервер одноразовый, поэтому Headswap его не выключает и сессию AA без нужды не закрывает.
+The smart control layer coordinates policy, discovery and configuration; it does not require media packets to pass through every policy component. The Protocol Engine implements CarLife messaging, while the Transport Engine owns the underlying connection. USB AOA and Wi-Fi are alternative transport paths, subject to receiver compatibility.
 
-## Совместимость
+## Operating modes
 
-Подтверждённые автомобили (штатные ГУ с Baidu CarLife, все для рынка Китая):
-
-| Машина | Baidu CarLife |
+| Mode | Target behavior |
 | --- | --- |
-| Dongfeng Peugeot 5008 2024 | — |
-| Honda Breeze, 2 поколение | — |
-| Honda CR-V, 6 поколение, дорестайл | — |
-| Honda CR-V 2026 1.5T | 2.0 |
-| Honda CR-V 2026 гибрид (работает с оговорками) | — |
-| Honda Vezel 2022–2024 (GAC Honda) | 2.0 |
-| Hyundai Elantra, 7 поколение, дорестайл | — |
-| Hyundai ix35 2021 | — |
-| Jetta VS5/VS7 (только с Baidu CarLife, версия с J-Link не поддерживается) | 2.0 |
-| Kia K3 2023 | — |
-| Kia Sportage Ace | — |
-| Mazda CX-5 2025–2026 | 2.0 |
-| Mazda CX-50 | — |
-| Mitsubishi Outlander 4 2022 | — |
-| Skoda Kamiq GT 2021 | — |
-| Skoda Octavia Pro | 2.0 |
-| Toyota bZ4X | — |
-| Toyota Corolla Cross 2024–2025 | 2.0 |
-| Toyota Levin | — |
-| Volkswagen Golf 8, комплектация Pro, 2021 | — |
-| Volkswagen ID.Unyx | — |
-| Volkswagen Lamando L | — |
-| Volkswagen Sagitar 2021–2022, дорестайл | 2.0 |
-| Volkswagen T-Roc рестайлинг 2026 | — |
-| Volkswagen Tharu XR 2025–2026 | 2.1 |
-| Volkswagen Tiguan L Pro / Teramont Pro | — |
+| Android Auto | Project an authorized Android Auto session through the shared CarLife bridge. |
+| STREAM | Independent application and presentation mode using the shared core, subject to Android permissions and platform capabilities. |
 
-Для Honda CR-V 2026 / CR-V 2026 Hybrid на SEMIDRIVE X9 пресет машины включает transcode + 30 fps,
-limited range и потолок 6 Мбит/с на Wi-Fi: 8 Мбит/с даёт мерцание яркости/контраста.
+## Smart Control Layer
 
-Актуальный список — на [странице проекта](https://yegorkapomidorka.com/headswap/).
+| Component | Responsibility |
+| --- | --- |
+| Screen Discovery | Identify the receiver, negotiated resolution, orientation, visible viewport and reported capabilities. |
+| Capability Analyzer | Determine the common supported capabilities of phone, transport and receiver; keep unknown capabilities explicit. |
+| Auto Configuration | Select a compatible initial configuration and validated fallback. |
+| Dynamic Optimization | Adjust supported video quality and resource usage based on measured connection and device conditions, with stability controls. |
+| Verified Settings | Track requested, supported, applied and measured values separately; avoid claiming unverified settings are active. |
 
-Отчёты о других машинах приветствуются (Telegram и 4PDA ниже). Минимальная версия Android: 10 (API 29).
+## Core
 
-## Установка (для пользователей)
+| Component | Responsibility |
+| --- | --- |
+| Video Engine | Capture or receive authorized frames, encode/transcode and deliver video within bounded resource limits. |
+| Bridge Engine | Coordinate operating-mode adapters, shared engines, state and events. |
+| Touch Engine | Map receiver touch events to the active authorized viewport and input mechanism. |
+| Audio Engine | Route supported audio and microphone streams, coordinate interruptions and synchronization. |
+| Protocol Engine | Parse, validate and encode Baidu CarLife messages; manage protocol negotiation. |
+| Session Engine | Own session lifecycle, cancellation, bounded retries and supported session recovery. |
+| Diagnostics | Collect meaningful connection, performance and error evidence without exposing sensitive data. |
+| Car Profiles | Maintain local, versioned compatibility profiles based on verified receiver capabilities. |
+| Adaptive Display | Adapt portrait, landscape, square, ultrawide and split-screen layouts within the negotiated viewport. |
+| Transport Engine | Manage USB AOA and supported Wi-Fi adapters through a common interface, with bounded queues and deterministic cleanup. |
 
-1. Скачайте APK: https://yegorkapomidorka.com/headswap/
-2. В Android Auto включите режим разработчика (Настройки -> 10 тапов по «Версия») и в меню «три точки» пункт «Сервер головного устройства» (Start head unit server). Включать нужно вручную (кнопка «Открыть Android Auto» в приложении): службы спецвозможностей больше нет.
-3. Подключите телефон к ГУ по USB.
+## Architecture summary
 
-Обновления: в версиях новее 1.1.10 Headswap сам находит новую версию в [релизах на GitHub](https://github.com/YegorkaPomidorka/headswap/releases) и ставит её поверх старой, настройки сохраняются. Отключается в Настройках → Обновления. При первом обновлении Android попросит разрешить установку приложений из Headswap.
+| Layer | Count |
+| --- | ---: |
+| Operating modes | 2 |
+| Smart control components | 5 |
+| Core components | 10 |
+| Total smart control and core components | 15 |
+| Transport options | 2 |
 
-## Сборка из исходников
+## Connection and compatibility
 
-Нужен JDK 17.
+The target is the original car display supporting Baidu CarLife. USB AOA (Android Open Accessory) and compatible Wi-Fi connections are intended transport options. Availability depends on the phone, receiver, protocol negotiation and permissions. Full-panel projection, touch, audio, independent application execution and session recovery are not guaranteed on every vehicle. Preserve OEM functions and platform authorization requirements.
 
-```
+## Development and releases
+
+- [D-STREAM releases](https://github.com/hp8crn9vmd-code/D-STREAM/releases)
+- [1.1 Lab Edition](https://github.com/hp8crn9vmd-code/D-STREAM/releases/tag/v1.1-lab) — laboratory prerelease, not a production compatibility claim.
+- [1.0.0 Lab Preview](https://github.com/hp8crn9vmd-code/D-STREAM/releases/tag/v1.0.0-lab)
+- [Existing architecture documentation](docs/ARCHITECTURE.md) — inherited implementation documentation; distinguish it from the target architecture above.
+
+The repository retains inherited Android code and tooling. The architecture above does not certify that the lab APK implements all 15 components. Each component requires code review, tests and applicable vehicle validation before being marked complete.
+
+## Build from source
+
+The inherited Android build uses Gradle. Consult the checked-in build configuration for the required toolchain and authorized signing configuration.
+
+```sh
 cd android
 ./gradlew assembleDebug
 ```
 
-Release-подпись читается из `~/.android-keys/headswap-release.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`). Без этого файла собирается только debug.
+## Repository structure
 
-### Сертификат head unit
+- `android/`: Android application and inherited Kotlin implementation.
+- `docs/`: architecture, protocol documentation and engineering references.
+- `pc-headunit/`: inherited Python head-unit test tooling.
+- `tools/`: development utilities.
 
-Приложение не содержит сертификат в репозитории. Android Auto принимает от head unit только сертификат, подписанный Google Automotive Link. Публичные сертификат и ключ, которые используются в открытых проектах, лежат в:
+## Attribution and license
 
-- [opencardev/aasdk](https://github.com/opencardev/aasdk) (продолжение [f1xpl/aasdk](https://github.com/f1xpl/aasdk)): JVC Kenwood, `src/Messenger/Cryptor.cpp` (строки 253-299), он же в `cert/headunit.crt` и `cert/headunit.key`;
-- [andreknieriem/headunit-revived](https://github.com/andreknieriem/headunit-revived): `app/src/main/res/raw/cert` и `privkey`.
+D-STREAM derives from [HeadSwap by Yegor (YegorkaPomidorka)](https://github.com/YegorkaPomidorka/headswap). Copyright and existing source notices remain applicable. See [LICENSE](LICENSE) (GNU GPL v3.0), the original repository and file-level notices for applicable terms. The inherited `pc-headunit/proto/*.proto` definitions are based on [headunit-revived](https://github.com/andreknieriem/headunit-revived) (AGPL-3.0), as documented by upstream.
 
-Положите PEM-файлы так:
+The smart control architecture draws on the engineering concepts documented in [DRIVELINK](https://github.com/hp8crn9vmd-code/DRIVELINK); this reference is not a claim that its code has been imported.
 
-```
-android/app/src/main/assets/aa/jvc/cert.pem
-android/app/src/main/assets/aa/jvc/key.pem
-```
+[Previous README and retained upstream documentation](https://github.com/hp8crn9vmd-code/D-STREAM/blob/9cf28d27a1264003fa17b1f1e4ec3944464e51d2/README.md) remain available in repository history. Upstream compatibility reports are not D-STREAM test results.
 
-и/или (набор из headunit-revived)
-
-```
-android/app/src/main/assets/aa/hur/cert.pem
-android/app/src/main/assets/aa/hur/key.pem
-```
-
-Для эмулятора на ПК то же самое в `pc-headunit/certs/jvc/` (и `hur/`). `*.pem` и `*.key` в `.gitignore`.
-
-## Структура репозитория
-
-- `android/`: приложение (Kotlin, пакет `com.yegorkapomidorka.headswap`): мост AA <-> CarLife (`BridgeService`, `CarLifeSession`, `CarLifeState`, `AppLog`), клиент AA (`aa/`), интерфейс (`ui/`).
-- `pc-headunit/`: эмулятор ГУ Android Auto на Python для отладки на ПК, см. [pc-headunit/README.md](pc-headunit/README.md).
-- `docs/`: спецификации протоколов: [aa-headunit.md](docs/aa-headunit.md) (Android Auto со стороны ГУ), [carlife-protocol.md](docs/carlife-protocol.md) (CarLife по AOA), [carlife-v2-handshake.md](docs/carlife-v2-handshake.md) (рукопожатие CarLife 2.0).
-
-## Ограничения
-
-- Звонки только через Bluetooth HFP: по USB они не идут.
-- Сервер ГУ в Android Auto одноразовый: после обрыва сессии его надо включить заново вручную.
-- HyperOS запрещает `adb input`, поэтому часть отладочных приёмов недоступна.
-- Протокол CarLife 2.0 реализован ровно настолько, насколько его требует проверенная ГУ (без аутентификации и шифрования). ГУ, которые их требуют, не заработают.
-- Android Auto может в любой момент поменять поведение сервера ГУ: это недокументированный режим разработчика.
-
-## Ссылки
-
-- Сайт и APK: https://yegorkapomidorka.com/headswap/
-- Релизы на GitHub (те же APK, из них обновляется приложение): https://github.com/YegorkaPomidorka/headswap/releases
-- Telegram: https://t.me/headswap
-- Тема на 4PDA: https://4pda.to/forum/index.php?showtopic=1127415
-
-## Дисклеймер
-
-Неофициальный проект. Не связан с Google, Baidu и Honda; Android Auto, CarLife и Honda являются товарными знаками их владельцев. Используйте на свой риск. Не отвлекайтесь за рулём.
-
-## Лицензия
-
-GNU GPL v3.0, см. [LICENSE](LICENSE). © 2026 Yegor (yegorkapomidorka).
-
-Исключение: `pc-headunit/proto/*.proto` основаны на определениях протокола из [headunit-revived](https://github.com/andreknieriem/headunit-revived) (AGPL-3.0). Всё остальное - GPL-3.0.
+D-STREAM is unofficial and is not affiliated with Google, Baidu or vehicle manufacturers. Respect platform permissions and applicable driving restrictions.
