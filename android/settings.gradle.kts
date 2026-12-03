@@ -1,4 +1,13 @@
 pluginManagement {
+    // Resolve the Compose implementation directly from its published Maven coordinates.
+    // Keep the version requested by the root build, aligned with Kotlin Gradle Plugin.
+    resolutionStrategy {
+        eachPlugin {
+            if (requested.id.id == "org.jetbrains.kotlin.plugin.compose" && requested.version != null) {
+                useModule("org.jetbrains.kotlin:compose-compiler-gradle-plugin:${requested.version}")
+            }
+        }
+    }
     repositories {
         google()
         mavenCentral()
