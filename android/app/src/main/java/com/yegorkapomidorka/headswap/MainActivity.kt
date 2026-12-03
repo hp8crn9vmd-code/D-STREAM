@@ -125,9 +125,6 @@ class MainActivity : Activity() {
             }
         }
         handleIntent(intent, "старт activity")
-        if (savedInstanceState == null && !hadCmd) {
-            Thread({ AaCreds.selfTest(this) }, "aa-selftest").start()
-        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -297,6 +294,10 @@ class MainActivity : Activity() {
             // MainActivity экспортирован: в release чужое приложение не должно гнать отладочные команды; свои (лаунчер) идут из RELEASE_CMDS
             if (!BuildConfig.DEBUG && cmd !in RELEASE_CMDS) {
                 AppLog.i("команда из intent отклонена (release): $cmd")
+                return
+            }
+            if (cmd in setOf("aa_selftest", "aa_probe", "open_aa", "shadow_nav", "shadow_nav_video", "shadow_nav_off", "shadow_proj", "shadow_proj_off", "shadow_dump", "shadow_tap")) {
+                AppLog.i("D-STREAM: retired Android Auto command rejected")
                 return
             }
             AppLog.i("команда из intent: $cmd")
