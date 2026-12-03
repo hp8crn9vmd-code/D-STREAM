@@ -22,7 +22,7 @@ import com.yegorkapomidorka.headswap.dex.PhoneActivation
 
 /**
  * Онбординг (Onboarding.dc.html) и чеклист готовности. Первый шаг - выбор режима, дальше путь зависит от него
- * (OnboardingPath): Android Auto - прежние десять шагов из Readiness.STEPS, свой лаунчер - режим разработчика, активация и общие шаги.
+ * Independent display setup uses OnboardingPath and shared readiness steps.
  * При первом запуске уже выполненные шаги (определяются автоматически или отмечены вручную) пропускаются, при повторном
  * прохождении показываются все. В конце - чеклист со статусом каждого пункта; тот же чеклист открывается из Настроек.
  */
@@ -148,7 +148,7 @@ class OnboardingScreen(host: MainActivity, private val showAll: Boolean, startAt
 
         // прокручивается только картинка и текст, заголовок остаётся на месте
         val body = c.vbox().apply {
-            // с подсказкой и на шагах с окном Android Auto макет компактнее: текст целиком виден без прокрутки
+            // Compact layout for steps with hints.
             val compact = s.hint != null
             addView(c.stepMockCard(Mocks.build(c, s.id), compact), lp(MATCH, WRAP).margins(c, 0, 4, 0, 0))
             val text = c.vbox(10).apply { pad(c, 0, 18, 0, 36) }     // нижний отступ больше затемнения края: конец текста не тонет в fade
@@ -173,7 +173,7 @@ class OnboardingScreen(host: MainActivity, private val showAll: Boolean, startAt
         root.addView(buttons, lp(MATCH, WRAP))
     }
 
-    /** Первый шаг: Android Auto или свой лаунчер. Выбор пишется в тот же режим моста, что переключатель в «Режиме». */
+    /** Confirm independent display mode. */
     private fun renderMode(s: StepInfo) {
         val c = ctx
         shownDone = Readiness.isDone(c, s.id)
@@ -325,7 +325,6 @@ class OnboardingScreen(host: MainActivity, private val showAll: Boolean, startAt
         val c = ctx
         if (done && s.id != StepId.FIRST) { next(); return }
         when (s.id) {
-            StepId.AA_DEV, StepId.AA_UNKNOWN, StepId.AUTOSTART -> next()
             StepId.NOTIF -> requestNotifications()
             StepId.BACKGROUND -> if (!Readiness.batteryOk(c)) Readiness.requestIgnoreBattery(c) else Readiness.openXiaomiAutostart(c)
             StepId.MIC -> requestMic()
@@ -353,7 +352,7 @@ class OnboardingScreen(host: MainActivity, private val showAll: Boolean, startAt
         if (done && s.id != StepId.FIRST) { stepBack(); return }
         when (s.id) {
             StepId.FIRST -> stepBack()
-            StepId.AA_DEV, StepId.AA_UNKNOWN, StepId.AUTOSTART, StepId.BACKGROUND, StepId.BLUETOOTH, StepId.LOCATION, StepId.DEVMODE -> { ui.setManualDone(s.id.key, true); next() }
+            StepId.BACKGROUND, StepId.BLUETOOTH, StepId.LOCATION, StepId.DEVMODE -> { ui.setManualDone(s.id.key, true); next() }
             else -> next()
         }
     }
