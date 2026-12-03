@@ -181,6 +181,34 @@ internal object EmbedHost {
         return VoiceNavigation.Target(parent, app.leaseDisplay, child, handle, true, true).takeIf { it.eligible() }
     }
 
+    /** A bounded submission to an exact ready child. Never retarget delayed voice input. */
+    fun submitVoiceUi(window: VoiceUi.Window, operation: VoiceUi.Operation, allowed: () -> Boolean): Boolean {
+        if (!window.valid()) return false
+        val slot = if (window.navigator) nav else app
+        val key = window.ref.key
+        val code = when (operation) {
+            VoiceUi.Operation.UP -> android.view.KeyEvent.KEYCODE_DPAD_UP
+            VoiceUi.Operation.DOWN -> android.view.KeyEvent.KEYCODE_DPAD_DOWN
+            VoiceUi.Operation.LEFT -> android.view.KeyEvent.KEYCODE_DPAD_LEFT
+            VoiceUi.Operation.RIGHT -> android.view.KeyEvent.KEYCODE_DPAD_RIGHT
+            VoiceUi.Operation.BACK -> null
+            else -> return false
+        }
+        val deadline = SystemClock.elapsedRealtime() + 500L
+        fun matches() = DexState.displayId == window.parent && slot.handle == window.lease &&
+            slot.leaseDisplay == window.parent && slot.wantKey == key && slot.launchedKey == key &&
+            slot.status == EmbedStatus.READY && slot.lastState == TaskCheck.TOP && !slot.carHost &&
+            EmbeddedSessionRegistry.childDisplayId(uid, window.lease) == window.child
+        if (!runCatching { matches() && allowed() }.getOrDefault(false)) return false
+        return worker.post {
+            runCatching {
+                if (SystemClock.elapsedRealtime() > deadline || !matches() || !allowed()) return@post
+                if (code == null) EmbeddedSessionRegistry.back(uid, window.lease)
+                else EmbeddedSessionRegistry.key(uid, window.lease, code)
+            }
+        }
+    }
+
     // --- вызовы с главного потока ---
 
     /** Нужное содержимое и размер слота. Тот же ключ и размер - ничего не происходит. [fullW]x[fullH] - на весь экран. */
