@@ -11,9 +11,9 @@ internal object VoiceNavigation {
     }
 
     /** A route can only target an already ready Maps child of this car session. */
-    data class Target(val parent: Int, val leaseParent: Int, val child: Int,
+    data class Target(val parent: Int, val leaseParent: Int, val child: Int, val leaseHandle: Int,
                       val mapsReady: Boolean, val connected: Boolean) {
         fun eligible(): Boolean = connected && mapsReady && parent > 0 &&
-            leaseParent == parent && child > 0 && child != parent
+            leaseParent == parent && leaseHandle > 0 && child > 0 && child != parent
     }
 }
