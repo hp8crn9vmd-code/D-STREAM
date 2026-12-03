@@ -6,7 +6,9 @@ internal object VoiceRecognition {
     const val MIN_MARGIN = 0.15f
 
     fun command(alternatives: List<String>, confidence: List<Float>?): String? {
-        val first = alternatives.firstOrNull()?.trim() ?: return null
+        val raw = alternatives.firstOrNull() ?: return null
+        if (raw.length > 500 || raw.any { it.isISOControl() }) return null
+        val first = raw.trim()
         if (first.isBlank() || first.length > 500 || first.any { it.isISOControl() }) return null
         // Android recognizers need not report confidence. Never treat unknown as certainty.
         val top = confidence?.firstOrNull()?.takeIf { it.isFinite() && it in 0f..1f }
