@@ -1,5 +1,6 @@
 package com.yegorkapomidorka.headswap.launcher
 
+import android.Manifest
 import android.app.ActivityManager
 import android.app.ActivityOptions
 import android.content.Context
@@ -8,15 +9,17 @@ import android.content.pm.PackageManager
 import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Looper
 import android.telecom.TelecomManager
+import android.telephony.TelephonyManager
 import com.yegorkapomidorka.headswap.desktop.DesktopAppCatalog
 import com.yegorkapomidorka.headswap.dex.DesktopKeys
 import com.yegorkapomidorka.headswap.dex.DexState
 
 /**
  * Concrete adapter for the existing independent car launcher.
- * Open, Volume and ready-child Maps navigation have wired paths. Submission is not proof of visible output.
+ * Open, Volume, ready-child Maps navigation and confirmed calls have wired paths. Submission is not proof of visible output.
  * The voice runtime must create this with the current launcher activity's ownership/connection
  * callbacks and invoke it on the main thread, after VoiceExecution authorization.
  */
@@ -83,6 +86,33 @@ internal class CarVoiceDispatch(
         return runCatching {
             context.startActivity(intent, ActivityOptions.makeBasic().setLaunchDisplayId(target.child).toBundle())
             LauncherModel.go(Area.Navigator)
+            VoiceExecution.Outcome.SUBMITTED
+        }.getOrDefault(VoiceExecution.Outcome.FAILED)
+    }
+
+    /** Only the confirmed, freshly re-resolved target from VoiceExecution may reach this path.
+     * No raw spoken number, alternate dialer fallback, or automatic retry.
+     */
+    fun dispatchCall(contact: VoiceContact.Target, dialer: AppRef): VoiceExecution.Outcome {
+        if (Looper.myLooper() != Looper.getMainLooper() || !ownsCarDisplay())
+            return VoiceExecution.Outcome.REJECTED
+        if (contact.contactId <= 0 || contact.name.isBlank() ||
+            VoiceContact.numberKey(contact.number) != contact.number)
+            return VoiceExecution.Outcome.REJECTED
+        if (context.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED ||
+            context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED)
+            return VoiceExecution.Outcome.REJECTED
+        val telecom = context.getSystemService(TelecomManager::class.java) ?: return VoiceExecution.Outcome.UNSUPPORTED
+        if (telecom.defaultDialerPackage != dialer.pkg) return VoiceExecution.Outcome.REJECTED
+        if (Build.VERSION.SDK_INT < 29) return VoiceExecution.Outcome.UNSUPPORTED
+        val telephony = context.getSystemService(TelephonyManager::class.java) ?: return VoiceExecution.Outcome.UNSUPPORTED
+        val emergency = runCatching { telephony.isEmergencyNumber(contact.number) }.getOrNull()
+        if (emergency != false || !ownsCarDisplay() || telecom.defaultDialerPackage != dialer.pkg ||
+            context.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED ||
+            context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED)
+            return VoiceExecution.Outcome.REJECTED
+        return runCatching {
+            telecom.placeCall(Uri.fromParts("tel", contact.number, null), Bundle())
             VoiceExecution.Outcome.SUBMITTED
         }.getOrDefault(VoiceExecution.Outcome.FAILED)
     }
