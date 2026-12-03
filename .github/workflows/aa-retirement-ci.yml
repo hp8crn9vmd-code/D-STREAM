@@ -104,6 +104,25 @@ jobs:
           grep -F "package: name='com.dstream.app' versionCode='1' versionName='1.0.0'" /tmp/badging.txt
           "$tools/apksigner" verify --verbose dist/d-stream-1.0.0-debug.apk
           unzip -Z1 dist/d-stream-1.0.0-debug.apk > "$RUNNER_TEMP/apk-entries.txt"
+          python3 - <<'PY'
+          import re
+          import zipfile
+          from pathlib import Path
+          forbidden = (
+              "AapSession", "AaConnector", "AaSessionProbe", "AapTls",
+              "AapMessages", "AapFraming", "AaCreds", "AaServerCheck",
+              "AaShadowNav", "AaProbe", "AaProjectionDecoder",
+              "NoCheckTrustManager", "HuApps",
+          )
+          prefix = "Lcom/yegorkapomidorka/headswap/"
+          patterns = {name: re.compile(re.escape(prefix.encode()) + rb"(?:[^;\x00\s/]+/)*" + name.encode() + rb"(?:;|\$)") for name in forbidden}
+          with zipfile.ZipFile("dist/d-stream-1.0.0-debug.apk") as apk:
+              dex_names = [n for n in apk.namelist() if re.fullmatch(r"classes(?:\d+)?\.dex", n)]
+              assert dex_names, "No DEX files"
+              found = sorted({name for dex in dex_names for name, pattern in patterns.items() if pattern.search(apk.read(dex))})
+              assert not found, "Retired AA type descriptors present: " + ", ".join(found)
+              print(f"AA retirement APK audit: {len(dex_names)} DEX files, {len(forbidden)} retired types absent")
+          PY
           if grep -E '^assets/aa/(hur|jvc)/key\.pem$' "$RUNNER_TEMP/apk-entries.txt"; then
             echo "Unexpected AA private key in laboratory APK"
             exit 1
