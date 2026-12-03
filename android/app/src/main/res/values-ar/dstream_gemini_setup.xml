@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dstream_gemini_google_active">خدمة Google الصوتية نشطة؛ لم يتم التحقق من Gemini</string>
+    <string name="dstream_gemini_other_active">خدمة صوتية أخرى نشطة</string>
+    <string name="dstream_gemini_not_observed">لم تُرصد خدمة صوتية نشطة</string>
+    <string name="dstream_gemini_check_failed">تعذر التحقق من إعدادات المساعد</string>
+    <string name="dstream_gemini_setup_explanation">اختر Gemini مساعدًا افتراضيًا وتحقق من التطبيقات المتصلة به على الهاتف. هذا الفحص لا يثبت إمكانية استقبال أوامر دي ستريم أو إنهاء الجلسة تلقائيًا. فتح Gemini هنا إجراء يدوي للإعداد.</string>
+    <string name="dstream_gemini_default_settings">التطبيقات الافتراضية</string>
+    <string name="dstream_gemini_open">فتح Gemini</string>
+</resources>
