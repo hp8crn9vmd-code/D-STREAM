@@ -1,7 +1,13 @@
 package com.yegorkapomidorka.headswap.launcher
 
+import android.app.ActivityManager
+import android.app.ActivityOptions
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.hardware.display.DisplayManager
+import android.net.Uri
+import android.os.Build
 import android.os.Looper
 import android.telecom.TelecomManager
 import com.yegorkapomidorka.headswap.desktop.DesktopAppCatalog
@@ -10,7 +16,7 @@ import com.yegorkapomidorka.headswap.dex.DexState
 
 /**
  * Concrete adapter for the existing independent car launcher.
- * Only two actions have a wired path here. A submission is not proof of visible output.
+ * Open, Volume and ready-child Maps navigation have wired paths. Submission is not proof of visible output.
  * The voice runtime must create this with the current launcher activity's ownership/connection
  * callbacks and invoke it on the main thread, after VoiceExecution authorization.
  */
@@ -29,6 +35,7 @@ internal class CarVoiceDispatch(
         return when (action) {
             is VoiceCommandPolicy.Action.Open -> open(action.ref)
             is VoiceCommandPolicy.Action.Volume -> volume(action.direction)
+            is VoiceCommandPolicy.Action.Navigate -> navigate(action.destination)
             else -> VoiceExecution.Outcome.UNSUPPORTED
         }
     }
@@ -49,6 +56,35 @@ internal class CarVoiceDispatch(
             } || !ownsCarDisplay()) return VoiceExecution.Outcome.REJECTED
         return if (LauncherActions.submitApp(ref)) VoiceExecution.Outcome.SUBMITTED
         else VoiceExecution.Outcome.REJECTED
+    }
+
+    /** Use the documented Maps intent only when the existing Maps child is ready.
+     * A cold or unrelated display is not an excuse to send the request to the phone.
+     */
+    private fun navigate(destination: String): VoiceExecution.Outcome {
+        val uri = VoiceNavigation.uri(destination) ?: return VoiceExecution.Outcome.REJECTED
+        if (Build.VERSION.SDK_INT < 29 ||
+            !context.packageManager.hasSystemFeature(PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS))
+            return VoiceExecution.Outcome.UNSUPPORTED
+        if (LauncherModel.navigatorPkg != DriveProfile.MAPS_PACKAGE || !ownsCarDisplay())
+            return VoiceExecution.Outcome.REJECTED
+        val parent = displayId()
+        val target = EmbedHost.voiceNavTarget(parent) ?: return VoiceExecution.Outcome.REJECTED
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri))
+            .setPackage(DriveProfile.MAPS_PACKAGE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val manager = context.getSystemService(ActivityManager::class.java) ?: return VoiceExecution.Outcome.UNSUPPORTED
+        val displays = context.getSystemService(DisplayManager::class.java) ?: return VoiceExecution.Outcome.UNSUPPORTED
+        if (intent.resolveActivity(context.packageManager) == null ||
+            displays.getDisplay(target.child)?.isValid != true ||
+            !manager.isActivityStartAllowedOnDisplay(context, target.child, intent))
+            return VoiceExecution.Outcome.REJECTED
+        if (!ownsCarDisplay() || displayId() != parent || EmbedHost.voiceNavTarget(parent) != target)
+            return VoiceExecution.Outcome.REJECTED
+        return runCatching {
+            context.startActivity(intent, ActivityOptions.makeBasic().setLaunchDisplayId(target.child).toBundle())
+            LauncherModel.go(Area.Navigator)
+            VoiceExecution.Outcome.SUBMITTED
+        }.getOrDefault(VoiceExecution.Outcome.FAILED)
     }
 
     private fun volume(direction: Int): VoiceExecution.Outcome {
