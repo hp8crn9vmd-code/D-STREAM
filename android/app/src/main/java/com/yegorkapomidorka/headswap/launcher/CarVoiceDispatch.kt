@@ -61,7 +61,7 @@ internal class CarVoiceDispatch(
         val target = if (ref == null || !ownsCarDisplay()) null else
             if (area == Area.Navigator) EmbedHost.voiceNavTarget(parent) else EmbedHost.voiceAppTarget(parent, ref)
         val window = if (ref != null && target != null) VoiceUi.Window(ref,parent,target.child,target.leaseHandle,area == Area.Navigator) else null
-        return VoiceUi.State(window,embedded,parkedVerified())
+        return VoiceUi.State(window,embedded,parkedVerified(),area.toString())
     }
 
     private fun controlUi(action: VoiceCommandPolicy.Action.Ui): VoiceExecution.Outcome {
@@ -82,7 +82,7 @@ internal class CarVoiceDispatch(
                     val window = current.window ?: return VoiceExecution.Outcome.REJECTED
                     if (!isSelected(window.ref)) return VoiceExecution.Outcome.REJECTED
                     return if (EmbedHost.submitVoiceUi(window,action.operation) {
-                        ownsCarDisplay() && isSelected(window.ref)
+                        ownsCarDisplay() && isSelected(window.ref) && LauncherModel.area.toString() == current.screen
                     }) VoiceExecution.Outcome.SUBMITTED else VoiceExecution.Outcome.REJECTED
                 }
             }
@@ -90,7 +90,7 @@ internal class CarVoiceDispatch(
                 val window = current.window ?: return VoiceExecution.Outcome.REJECTED
                 if (!isSelected(window.ref)) return VoiceExecution.Outcome.REJECTED
                 return if (EmbedHost.submitVoiceUi(window,action.operation) {
-                    ownsCarDisplay() && parkedVerified() && isSelected(window.ref)
+                    ownsCarDisplay() && parkedVerified() && isSelected(window.ref) && LauncherModel.area.toString() == current.screen
                 }) VoiceExecution.Outcome.SUBMITTED else VoiceExecution.Outcome.REJECTED
             }
         }
