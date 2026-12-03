@@ -69,24 +69,12 @@
 
     <!-- без queries на API 30+ пакет Android Auto не виден (проверка установки, запуск настроек) -->
     <queries>
-        <package android:name="com.google.android.projection.gearhead" />
         <!-- свой хост Car App Library: навигаторы рабочего стола (carapp/CarAppCatalog.kt) -->
         <intent>
             <action android:name="androidx.car.app.CarAppService" />
         </intent>
         <!-- «Режим» › Android Auto, блок «Приложения для просмотра видео»: статус установки и запуск каталога (Fermata Auto, ParkedTube, AABrowser) -->
-        <package android:name="me.aap.fermata.auto.dear.google.why" />
-        <package android:name="dev.codex.aaparkedyoutube" />
-        <package android:name="com.kododake.aabrowser" />
         <!-- поиск любых приложений для Android Auto: плееры (сервис) и полноэкранные (activity) -->
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="com.google.android.gms.car.category.CATEGORY_PROJECTION" />
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.CAR_LAUNCHER" />
-        </intent>
         <!-- рабочий стол с компьютерной активацией: список и проверка запускаемых приложений для встроенных окон -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
