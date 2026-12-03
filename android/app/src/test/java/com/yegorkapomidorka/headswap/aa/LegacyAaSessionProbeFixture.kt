@@ -32,7 +32,7 @@ class AaSessionProbe(
     private val connectTimeoutMs: Int = CONNECT_TIMEOUT_MS,
     private val holdMs: Long = HOLD_MS,
 ) : ServerProbe {
-    private object NoSink : AaVideoSink {
+    private object NoSink : DisplayVideoSink {
         override fun onCodecConfig(annexB: ByteArray) {}
         override fun onFrame(annexB: ByteArray, ptsUs: Long) {}
     }
