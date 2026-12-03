@@ -20,6 +20,7 @@ object VoiceContact {
 
     /** Only ordinary phone numbers, never USSD, extensions, URI parameters or pause/wait codes. */
     fun numberKey(number: String): String? {
+        if (number.length > 80 || number.any { it.isISOControl() }) return null
         val compact = buildString {
             for (char in number.trim()) {
                 when {
