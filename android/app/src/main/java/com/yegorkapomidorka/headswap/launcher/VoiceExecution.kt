@@ -211,6 +211,7 @@ class VoiceExecution(private val port: Port) {
             is VoiceCommandPolicy.Action.Open -> return action.ref
             is VoiceCommandPolicy.Action.Message -> return action.ref
             is VoiceCommandPolicy.Action.SearchMusic -> return action.ref
+            is VoiceCommandPolicy.Action.Media -> return action.ref
             is VoiceCommandPolicy.Action.Volume -> return null
         }
         return context?.slots?.firstOrNull { it.role == role }?.ref
