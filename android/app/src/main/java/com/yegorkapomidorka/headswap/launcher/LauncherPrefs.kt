@@ -44,6 +44,11 @@ enum class RailStyle {
 class LauncherPrefs(private val context: Context) {
     private val prefs = context.getSharedPreferences("headswap_launcher", Context.MODE_PRIVATE)
 
+    // Separate versioned profile; existing favorites are preserved until migration is explicit.
+    var driveProfile: DriveProfile.Selection
+        get() = DriveProfile.decode(prefs.getString("drive_profile_v1", null))
+        set(value) { prefs.edit().putString("drive_profile_v1", DriveProfile.encode(value)).apply() }
+
     var apps: List<AppRef>
         get() = AppList.decode(prefs.getString("apps", null))
         set(value) { prefs.edit().putString("apps", AppList.encode(value)).apply() }
