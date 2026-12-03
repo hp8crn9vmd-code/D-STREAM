@@ -73,3 +73,11 @@ Baseline: v1.0.0-lab (78db37f2cdbb9418f5a304d0d13d397cbfebeaf3). Preserve GPL-3.
 - Renamed AaVideoSink and AaPeer to DisplayVideoSink and DisplayInputPeer, moved production declarations into DisplayContracts.kt, and updated all source/test Kotlin references found in the stage 7b archive. Signatures and behavior unchanged.
 - Removed three unused AA action functions and preserved the transcode self-check. Expanded DEX audit from 13 to 15 types.
 - Stage 7c validation pending; other shared type names and legacy diagnostic state remain. No main merge or publication.
+
+## Stage 7d — wireless AA box retirement
+
+- Stage 7c source/build jobs passed in run 47157481140, including the corrected onboarding test and 15-type DEX audit.
+- Source inspection found an additional Android Auto wireless handshake in the smartBox connection path. Removed service connector lifecycle and retries; explicitly reject retired BOX and BOX_AUTO commands without falling through to USB or stopping an existing session.
+- Removed BoxConnector from production and relocated BoxHandshake to test scope. Existing source history retains the connector for reference. Existing box framing tests remain unchanged.
+- Blocked automatic box entry points and new box selection, and disabled firmware launch. Existing BOX preference remains readable for migration; switching to an offered replacement uses existing profile-switch behavior. Other CarLife transports are not removed in this batch. Dormant firmware/UI code and historical policies still require further cleanup.
+- Expanded DEX audit to 18 types. Stage 7d compilation and validation pending. No change to CarLife authentication or main release.
