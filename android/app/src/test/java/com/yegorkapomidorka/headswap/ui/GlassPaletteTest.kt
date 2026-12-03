@@ -6,10 +6,11 @@ import org.junit.Test
 class GlassPaletteTest {
     private fun color(hex: Long) = hex.toInt()
 
-    @Test fun glassPreservesReadableTextForLightAndDarkThemes() {
+    @Test fun glassPreservesReadableTextForAllThreeThemes() {
         val cases = listOf(
-            intArrayOf(color(0xFFFFFFFF), color(0xFF151C1F), color(0xFF46555C), color(0xFFC0CCD1)),
-            intArrayOf(color(0xFF172026), color(0xFFE0E8EB), color(0xFFA6B6BC), color(0xFF3A484E))
+            intArrayOf(color(0xFFF8FAFC), color(0xFF17232D), color(0xFF435464), color(0xFFBCCAD5)),
+            intArrayOf(color(0xFF202A34), color(0xFFEDF2F7), color(0xFFB3C1CE), color(0xFF465564)),
+            intArrayOf(color(0xFF303A44), color(0xFFEDF2F7), color(0xFFBECAD5), color(0xFF5B6B79))
         )
         for ((fill, primary, secondary, edge) in cases) {
             val glass = GlassPalette.surface(fill, primary, secondary, edge)
