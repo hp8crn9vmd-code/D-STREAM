@@ -54,4 +54,14 @@ class DriveProfileTest {
         assertEquals(DriveProfile.Selection(), DriveProfile.decode(null))
         assertEquals(listOf(null,b,null), DriveProfile.decode("bad\n"+b.key+"\ninvalid\n"+c.key).custom)
     }
+    @Test fun assistantNeverBecomesASixthVisibleApp() {
+        for (ready in listOf(false, true)) {
+            val slots = DriveProfile.slots(DriveProfile.Selection(listOf(a,b,c)), catalog, own, phone.pkg, ready)
+            val visible = DriveProfile.visibleApps(slots)
+            assertEquals(5, visible.size)
+            assertEquals(DriveProfile.Role.entries.take(5), visible.map { it.role })
+            assertFalse(visible.any { it.role == DriveProfile.Role.GEMINI })
+            assertEquals(DriveProfile.Role.GEMINI, DriveProfile.voiceSlot(slots)?.role)
+        }
+    }
 }
