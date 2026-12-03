@@ -183,10 +183,6 @@ class OnboardingScreen(host: MainActivity, private val showAll: Boolean, startAt
         val body = c.vbox(12).apply { pad(c, 0, 4, 0, 24) }
         body.addView(c.text(c.getString(s.body!!), 17f, 400, c.clr(R.color.on2)).apply { lineHeight = c.dp(24) })
         body.addView(
-            c.modeCard(R.drawable.ic_car, c.getString(R.string.bm_aa), c.getString(R.string.step_mode_aa_body), emptyList(), !launcher) { pickMode(BridgeMode.ANDROID_AUTO) },
-            lp(MATCH, WRAP).margins(c, 0, 4, 0, 0),
-        )
-        body.addView(
             c.modeCard(R.drawable.ic_plug, c.getString(R.string.bm_own_launcher), c.getString(R.string.step_mode_own_body), listOf("D-STREAM", "CarDash"), launcher) { pickMode(BridgeMode.DESKTOP) },
             lp(MATCH, WRAP),
         )
