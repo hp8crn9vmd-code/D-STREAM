@@ -4,7 +4,8 @@ package com.yegorkapomidorka.headswap.launcher
 object DriveProfile {
     const val MAPS_PACKAGE = "com.google.android.apps.maps"
     const val CUSTOM_COUNT = 3
-    const val SLOT_COUNT = 6
+    const val SLOT_COUNT = 6 // five visible apps plus a separate voice role
+    const val VISIBLE_APP_COUNT = 5
     val assistantPackages = setOf("com.google.android.apps.bard", "com.google.android.googlequicksearchbox")
 
     enum class Role { MAPS, PHONE, CUSTOM_1, CUSTOM_2, CUSTOM_3, GEMINI }
@@ -56,6 +57,13 @@ object DriveProfile {
             } + Slot(Role.GEMINI, null,
                 if (geminiConfigured) Availability.AVAILABLE else Availability.NOT_CONFIGURED)
     }
+
+    /** The assistant is not an app tile. Availability never creates a sixth icon. */
+    fun visibleApps(slots: List<Slot>): List<Slot> =
+        slots.filter { it.role != Role.GEMINI }.take(VISIBLE_APP_COUNT)
+
+    /** Assistant readiness remains separate from app selection and visual layout. */
+    fun voiceSlot(slots: List<Slot>): Slot? = slots.firstOrNull { it.role == Role.GEMINI }
 
     fun encode(selection: Selection): String = selection.custom.joinToString("\n") { it?.key.orEmpty() }
 
