@@ -1412,11 +1412,10 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             addHideFromRecents()
             return
         }
-        val seg = Segmented(c, listOf(c.getString(R.string.bm_aa), c.getString(R.string.bm_own_launcher)), 15f) { setBridgeMode(BridgeMode.values()[it]) }
+        val seg = Segmented(c, listOf(c.getString(R.string.bm_own_launcher)), 15f) { setBridgeMode(BridgeMode.DESKTOP) }
         modeSeg = seg
         body.addView(seg.view, lp(MATCH, WRAP))
         actHost = c.vbox(16).also { body.addView(it, top()) }
-        aaBox = buildAppsBox().also { body.addView(it, top()) }
         addHideFromRecents()
         refreshMode()
     }
@@ -1445,7 +1444,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val c = ctx
         val seg = modeSeg ?: return
         val desktop = aa.bridgeMode == BridgeMode.DESKTOP
-        seg.setSelected(if (desktop) 1 else 0)
+        seg.setSelected(0)
         refreshUsbAudio()
         aaBox?.visibility = if (desktop) View.GONE else View.VISIBLE
         val box = actHost ?: return
