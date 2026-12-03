@@ -41,7 +41,7 @@ object AaMicFormat {
 
 /** Телефон просит у ГУ микрофон (MicrophoneRequest). Реализует ядро моста. */
 interface AaMicSink {
-    /** true = принято, PCM пойдёт через AaPeer.sendMicPcm. false = отказ (телефону уйдёт ошибка). */
+    /** true = принято, PCM пойдёт через DisplayInputPeer.sendMicPcm. false = отказ (телефону уйдёт ошибка). */
     fun onMicOpen(): Boolean
 
     fun onMicClose(why: String)
