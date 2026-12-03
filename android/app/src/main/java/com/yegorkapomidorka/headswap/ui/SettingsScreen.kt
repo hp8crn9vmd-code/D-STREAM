@@ -40,7 +40,6 @@ import com.yegorkapomidorka.headswap.R
 import com.yegorkapomidorka.headswap.aa.AaDensity
 import com.yegorkapomidorka.headswap.aa.AaPrefs
 import com.yegorkapomidorka.headswap.aa.BridgeMode
-import com.yegorkapomidorka.headswap.aa.CAR_MAKES
 import com.yegorkapomidorka.headswap.aa.CallStateSource
 import com.yegorkapomidorka.headswap.aa.CarPreset
 import com.yegorkapomidorka.headswap.aa.CustomVideoMode
@@ -411,11 +410,9 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private val micRows = HashMap<MicMode, RadioRow>()
     private var musicPick: PickField? = null
     private val navChannelRows = LinkedHashMap<NavChannel, RadioRow>()
-    private var makePick: PickField? = null
     private var modeSeg: Segmented? = null
     private var actHost: LinearLayout? = null
     /** Приложения для просмотра видео: видны в режиме Android Auto. */
-    private var aaBox: LinearLayout? = null
     /** Плашка статуса активации сверху режима «Свой лаунчер». */
     private var actBanner: View? = null
     private var actBannerIcon: ImageView? = null
@@ -454,7 +451,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private var eqEntrySub: TextView? = null
     private var eqEntryRow: View? = null
     /** Карточка приложений для видео: пересобирается при каждом возврате на экран (после браузера и установщика). */
-    private var appsHost: LinearLayout? = null
     private var updStatus: TextView? = null
     private var updButton: TextView? = null
     /** Корень раздела «По воздуху» (только у SettingsSection.WIRELESS) и то, что в нём нарисовано сейчас. */
@@ -512,16 +508,13 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         refreshMic()
         refreshEq()
         refreshEqEntry()
-        refreshApps()
         refreshUpdate()
         refreshWireless()
-        if (aaBox?.visibility == View.VISIBLE) maybeShowAppsWarning()
     }
 
     override fun onHide() {
         resPopup?.dismiss()
         musicPick?.dismiss()
-        makePick?.dismiss()
         keepScreenOn(false)
     }
 
@@ -1407,8 +1400,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             // ниже Android 13 режим DESKTOP недоступен и трактуется как Android Auto
             body.addView(c.sectionTitle(c.getString(R.string.bm_title)))
             body.addView(c.text(c.getString(R.string.bm_need_13), 16f, 600, c.clr(R.color.warn)), lp(WRAP, WRAP).margins(c, 8, 4, 8, 0))
-            note(c.getString(R.string.bm_aa_note))
-            aaBox = buildAppsBox().also { body.addView(it, top()) }
             addHideFromRecents()
             return
         }
@@ -1446,7 +1437,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val desktop = aa.bridgeMode == BridgeMode.DESKTOP
         seg.setSelected(0)
         refreshUsbAudio()
-        aaBox?.visibility = if (desktop) View.GONE else View.VISIBLE
         val box = actHost ?: return
         if (!desktop) {
             box.visibility = View.GONE
@@ -2363,127 +2353,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             b.text = if (on) "✓ $title" else title
         }
         usbNote.visibility = if (aa.usbAudio) View.GONE else View.VISIBLE
-    }
-
-    // --- марка автомобиля (на экране «Режим», в режиме Android Auto) ---
-
-    /** Заголовок, поле-выпадашка «Марка автомобиля» и короткая подпись под ним. */
-    private fun carMakeBlock(): View {
-        val c = ctx
-        // «Без марки» (null) первой, остальные по алфавиту; сохраняется ключ марки (CAR_MAKES), не подпись
-        val makes = listOf<String?>(null) + CAR_MAKES.sorted()
-        val pick = PickField(c.getString(R.string.set_car_make), { makes.map { it ?: c.getString(R.string.set_car_make_default) } }, { makes.indexOf(aa.carMake) }) {
-            aa.carMake = makes[it]
-            refreshCarMake()
-        }
-        makePick = pick
-        refreshCarMake()
-        return c.vbox(6).apply {
-            addView(c.sectionTitle(c.getString(R.string.set_car_make)))
-            addView(pick.view, lp(MATCH, WRAP))
-            addView(c.text(c.getString(R.string.set_car_make_sub), 13f, 400, c.clr(R.color.on2)), lp(WRAP, WRAP).margins(c, 8, 0, 8, 0))
-        }
-    }
-
-    private fun refreshCarMake() {
-        makePick?.value?.text = aa.carMake ?: ctx.getString(R.string.set_car_make_default)
-    }
-
-    // --- приложения для просмотра видео (на экране «Режим», в режиме Android Auto) ---
-
-    /** Заголовок, предупреждение про стоянку, карточка приложений и подсказка «не отображается в АА». */
-    private fun buildAppsBox(): LinearLayout {
-        val c = ctx
-        val box = c.vbox(16)
-        box.addView(carMakeBlock())
-        box.addView(c.sectionTitle(c.getString(R.string.apps_title)))
-        box.addView(c.hbox(8).apply {
-            addView(c.icon(R.drawable.ic_alert, 18, c.clr(R.color.warn)))
-            addView(c.text(c.getString(R.string.apps_warn_banner), 14f, 400, c.clr(R.color.warn)).apply { lineHeight = c.dp(20) }, lp(0, WRAP, 1f))
-        }, lp(MATCH, WRAP).margins(c, 4, 0, 4, 0))
-        appsHost = c.card().also { box.addView(it, lp(MATCH, WRAP)) }
-        box.addView(c.vbox(10).apply {
-            addView(c.text(c.getString(R.string.apps_hint_title), 15f, 600))
-            for ((i, res) in listOf(R.string.apps_hint_step1, R.string.apps_hint_step2).withIndex()) {
-                addView(c.hbox(12).apply {
-                    addView(FrameLayout(c).apply {
-                        background = c.oval(c.clr(R.color.surf2))
-                        addView(c.text("${i + 1}", 13f, 600, c.clr(R.color.acc)), FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
-                    }, c.lpDp(c.dp(24), 24))
-                    addView(c.text(c.getString(res), 14f, 400, c.clr(R.color.on2)), lp(0, WRAP, 1f))
-                }, lp(MATCH, WRAP))
-            }
-        }, lp(MATCH, WRAP).margins(c, 4, 0, 4, 0))
-        refreshApps()
-        return box
-    }
-
-    /**
-     * Строка списка: плитка с буквой, имя, описание (у каталожных, с требованием к Android; у чужих второй строки нет),
-     * справа «Открыть» (установлено) или «Скачать».
-     */
-    private fun appRow(name: CharSequence, pkg: String, app: HuApp?, installed: Boolean): View {
-        val c = ctx
-        val unsupported = !installed && app != null && HuApps.status(c, app).unsupported
-        val desc = app?.let { listOfNotNull(c.getString(it.descRes), it.reqRes?.let { r -> c.getString(r) }).joinToString(" · ") }
-        return c.hbox(16).apply {
-            minimumHeight = c.dp(72)
-            pad(c, 20, 0, 12, 0)
-            addView(FrameLayout(c).apply {
-                background = c.shape(c.clr(R.color.surf2), 12)
-                addView(c.text(name.take(1), 16f, 700, c.clr(R.color.acc)), FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
-            }, c.lpDp(c.dp(40), 40))
-            addView(c.vbox(2).apply {
-                pad(c, 0, 12, 0, 12)
-                addView(c.text(name, 16f, 500))
-                if (desc != null) addView(c.text(desc, 13f, 400, c.clr(R.color.on2)).apply { lineHeight = c.dp(17) })
-                if (unsupported) addView(c.text(c.getString(R.string.apps_unsupported), 13f, 400, c.clr(R.color.warn)))
-            }, lp(0, WRAP, 1f))
-            when {
-                installed -> if (HuApps.launchIntent(c, pkg) != null) {
-                    addView(c.containerButton(c.getString(R.string.apps_open), heightDp = 40, sp = 15f).apply {
-                        setOnClickListener { HuApps.open(c, pkg) }
-                    }, c.lpDp(WRAP, 40))
-                }
-                !unsupported && app != null -> addView(c.outlineButton(c.getString(R.string.apps_download), heightDp = 40, sp = 15f).apply {
-                    setOnClickListener { HuApps.download(c, app) }
-                }, c.lpDp(WRAP, 40))
-            }
-        }
-    }
-
-    /** Поиск по PackageManager: зовётся при каждом возврате на экран (после браузера и установщика). Сначала установленные, потом каталог. */
-    private fun refreshApps() {
-        val host = appsHost ?: return
-        val c = ctx
-        val pm = c.packageManager
-        val sel = HuApps.detect(c)
-        host.removeAllViews()
-        val rows = ArrayList<View>()
-        sel.installed.mapNotNull { pkg ->
-            try {
-                pkg to pm.getApplicationInfo(pkg, 0).loadLabel(pm)
-            } catch (_: PackageManager.NameNotFoundException) {
-                null
-            }
-        }.sortedBy { it.second.toString().lowercase() }
-            .forEach { (pkg, label) -> rows.add(appRow(label, pkg, HuApps.CATALOG.firstOrNull { it.pkg == pkg }, true)) }
-        sel.recommended.forEach { rows.add(appRow(it.name, it.pkg, it, false)) }
-        for ((i, row) in rows.withIndex()) {
-            if (i > 0) host.addView(c.divider().apply { layoutParams = lp(MATCH, c.dp(1)).margins(c, 76) })
-            host.addView(row, lp(MATCH, WRAP))
-        }
-    }
-
-    /** Один раз за установку: видео на ходу не блокируем, ответственность на водителе. */
-    private fun maybeShowAppsWarning() {
-        if (aa.appsWarningShown) return
-        aa.appsWarningShown = true
-        AlertDialog.Builder(ctx, R.style.Theme_Headswap_Dialog)
-            .setTitle(R.string.apps_warn_title)
-            .setMessage(R.string.apps_warn_text)
-            .setPositiveButton(R.string.apps_warn_ok, null)
-            .show()
     }
 
     // --- обновления ---
