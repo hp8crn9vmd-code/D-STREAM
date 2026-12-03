@@ -45,6 +45,8 @@ class WlModePrefs(ctx: Context) {
      * не должен считаться машиной и наоборот. Идущий сервис не трогает: остановить его - дело вызывающего (ACTION_STOP).
      */
     fun set(new: WlMode) {
+        // Retain a stored legacy mode only until the owner selects a supported replacement.
+        if (new == WlMode.BOX) return
         val old = mode
         if (old == new) return
         if (WlPolicy.forgetOnSwitch(old, new) && CarProfile(app).isSet) CarPairing.forget(app)
