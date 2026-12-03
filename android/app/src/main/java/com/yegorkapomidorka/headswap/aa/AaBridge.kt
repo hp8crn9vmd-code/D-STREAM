@@ -1398,7 +1398,7 @@ class AaBridgeCore(
     private fun dispatchTouch(action: Int, x: Int, y: Int, px: Int, py: Int) = synchronized(touchLock) {
         val act = action and 0xFF
         val idx = action ushr 8
-        if (act == AapMessages.TOUCH_DOWN || act == AapMessages.TOUCH_POINTER_DOWN) lastUserInputMs = clockMs()
+        if (act == SharedMediaInput.TOUCH_DOWN || act == SharedMediaInput.TOUCH_POINTER_DOWN) lastUserInputMs = clockMs()
         val name = if (desktopInputEnabled && act == 3) "CANCEL" else TOUCH_NAMES[act]
         if (name == null) {
             log("BRIDGE тач action=$action x=$x y=$y не передаю (нет аналога в AA)", false)
@@ -1416,7 +1416,7 @@ class AaBridgeCore(
                 if (fingers.isNotEmpty()) sendFingers(p, act, 0, name)
                 fingers.clear()
             }
-            AapMessages.TOUCH_DOWN -> {
+            SharedMediaInput.TOUCH_DOWN -> {
                 // Vezel шлёт каждый DOWN дважды через 1-25 мс; в Desktop дубль становится CANCEL+DOWN = двойной тап
                 val now = clockMs()
                 if (huHondaVezel && desktopInputEnabled && isDuplicateDown(fingers.singleOrNull()?.let { it.x to it.y },
@@ -1430,13 +1430,13 @@ class AaBridgeCore(
                 fingers.add(Finger(0, x, y))
                 sendFingers(p, act, 0, name)
             }
-            AapMessages.TOUCH_MOVE -> {
+            SharedMediaInput.TOUCH_MOVE -> {
                 if (fingers.isEmpty()) fingers.add(Finger(0, x, y))   // DOWN потерян: как раньше, один палец id 0
                 fingers[0].set(x, y)
                 if (fingers.size > 1 && second) fingers[1].set(px, py)
                 sendFingers(p, act, 0, name)
             }
-            AapMessages.TOUCH_POINTER_DOWN -> {
+            SharedMediaInput.TOUCH_POINTER_DOWN -> {
                 if (fingers.size >= 2 || idx > 1) {
                     log("BRIDGE тач $name action=$action: больше двух пальцев не передаю", false)
                     return@synchronized
@@ -1449,7 +1449,7 @@ class AaBridgeCore(
                 if (second) fingers[1].set(px, py) else if (fingers[1] === fresh) fresh.set(x, y)
                 sendFingers(p, act, pos, name)
             }
-            AapMessages.TOUCH_POINTER_UP -> {
+            SharedMediaInput.TOUCH_POINTER_UP -> {
                 if (fingers.size < 2 || idx > 1) {
                     log("BRIDGE тач $name action=$action: пальцев ${fingers.size}, не передаю", false)
                     return@synchronized
@@ -1461,7 +1461,7 @@ class AaBridgeCore(
             }
             else -> {                                              // UP последнего пальца
                 if (fingers.size > 1) {                            // POINTER_UP потерян: сначала снимаем второй палец
-                    sendFingers(p, AapMessages.TOUCH_POINTER_UP, 1, "POINTER_UP")
+                    sendFingers(p, SharedMediaInput.TOUCH_POINTER_UP, 1, "POINTER_UP")
                     fingers.removeAt(1)
                 }
                 if (fingers.isEmpty()) fingers.add(Finger(0, x, y))
@@ -1479,7 +1479,7 @@ class AaBridgeCore(
             val (ax, ay) = mode.mapTouch(f.x, f.y)
             TouchPoint(f.id, ax, ay)
         }
-        val ui = act != AapMessages.TOUCH_MOVE
+        val ui = act != SharedMediaInput.TOUCH_MOVE
         if (points.size == 1) {
             val f = fingers[0]
             val a = points[0]
@@ -1660,8 +1660,8 @@ class AaBridgeCore(
 
     // --- звук AA ---
     private fun carlifeChannel(aaChan: Int): Int? = when (aaChan) {
-        AapMessages.CH_AUDIO_MEDIA -> CarlifeAudio.CH_MEDIA
-        AapMessages.CH_AUDIO_SPEECH -> CarlifeAudio.CH_TTS      // навигационные подсказки / голос
+        SharedMediaInput.CH_AUDIO_MEDIA -> CarlifeAudio.CH_MEDIA
+        SharedMediaInput.CH_AUDIO_SPEECH -> CarlifeAudio.CH_TTS      // навигационные подсказки / голос
         else -> null                                              // SYSTEM (5): сигналы AA на ГУ не шлём
     }
 
@@ -1669,7 +1669,7 @@ class AaBridgeCore(
 
     @Synchronized
     override fun onAudioStart(chan: Int) {
-        log("BRIDGE AA audio START ch$chan (${AapMessages.channelName(chan)}) -> CarLife ${carlifeChannel(chan)?.let { chName(it) } ?: "не пересылается"}", true)
+        log("BRIDGE AA audio START ch$chan (${SharedMediaInput.channelName(chan)}) -> CarLife ${carlifeChannel(chan)?.let { chName(it) } ?: "не пересылается"}", true)
         if (carlifeChannel(chan) == CarlifeAudio.CH_MEDIA) releaseHuPause("AA MEDIA START")
         if (carlifeChannel(chan) == CarlifeAudio.CH_TTS) ttsPendingStop = false
         if (carlifeChannel(chan) == CarlifeAudio.CH_TTS && ttsStopTimer.cancel()) {
@@ -3435,8 +3435,8 @@ class AaBridgeCore(
 
         /** action&255 TOUCH_ACTION, которые уходят в AA (у AA те же коды PointerAction). */
         private val TOUCH_NAMES = mapOf(
-            AapMessages.TOUCH_DOWN to "DOWN", AapMessages.TOUCH_UP to "UP", AapMessages.TOUCH_MOVE to "MOVE",
-            AapMessages.TOUCH_POINTER_DOWN to "POINTER_DOWN", AapMessages.TOUCH_POINTER_UP to "POINTER_UP",
+            SharedMediaInput.TOUCH_DOWN to "DOWN", SharedMediaInput.TOUCH_UP to "UP", SharedMediaInput.TOUCH_MOVE to "MOVE",
+            SharedMediaInput.TOUCH_POINTER_DOWN to "POINTER_DOWN", SharedMediaInput.TOUCH_POINTER_UP to "POINTER_UP",
         )
 
         /** Сколько отвечать MUSIC=1 на пачку MUSIC=1 после нашего play, пока MEDIA INIT ещё не пришёл. */
@@ -3500,7 +3500,7 @@ class AaBridgeCore(
         val GEAR_IDR_DELAYS_MS = longArrayOf(0, 500, 1200)
 
         /**
-         * CarLife hard key (HUJ/CommonParams) -> Android KeyEvent; все значения есть в AapMessages.KEYCODES_SUPPORTED.
+         * CarLife hard key (HUJ/CommonParams) -> Android KeyEvent; все значения есть в the legacy supported key set.
          * Громкость, HOME, MEDIA/RADIO/NAVI и цифры не мапим: их обрабатывает само ГУ либо аналога нет.
          */
         val HARD_KEY_TO_ANDROID: Map<Int, Int> = mapOf(
