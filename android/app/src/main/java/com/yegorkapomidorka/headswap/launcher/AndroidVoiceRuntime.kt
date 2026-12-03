@@ -24,6 +24,7 @@ internal class AndroidVoiceRuntime(
         // Hit timestamps must use elapsedRealtime; callback can originate on a worker.
         fun start(callback: (VoiceWakeGate.Hit) -> Unit): Boolean
         fun stop()
+        fun healthy(): Boolean
     }
     interface Host {
         // Connection, display, opt-in and parked callbacks must also be safe on the child input worker.
@@ -55,6 +56,7 @@ internal class AndroidVoiceRuntime(
     private val tick = object : Runnable {
         override fun run() {
             if (!running || closed) return
+            if (detecting && !runCatching { detector.healthy() }.getOrDefault(false)) detectorFailure()
             execution.refresh()
             if (running && !closed) main.postDelayed(this, 250)
         }
@@ -69,7 +71,8 @@ internal class AndroidVoiceRuntime(
         ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
     private fun gates() = VoiceExecution.Gates(
-        running && !closed && !failed && connected(),
+        running && !closed && !failed && connected() &&
+            (!detecting || runCatching { detector.healthy() }.getOrDefault(false)),
         host.optedIn(),
         host.microphoneAvailable() &&
             ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED &&
