@@ -108,17 +108,19 @@ object LauncherActions {
     }
 
     /** Антидребезг 400 мс и блокировка повторного тапа, пока приложение стартует (до 8 с). */
-    fun openApp(ref: AppRef) {
+    fun openApp(ref: AppRef) { submitApp(ref) }
+
+    /** True means a launch request was accepted, not that an app is visible on the car. */
+    internal fun submitApp(ref: AppRef): Boolean {
         val now = model.now()
-        if (!model.launchDebounce.allow(now) || model.launchLock.isLocked(now)) return
-        // навигатор уже живёт в своём окне: приложение из списка с тем же пакетом разворачивает его
-        if (ref.pkg == model.navigatorPkg) { openNavigatorWindow(); return }
-        // тап по уже открытому приложению: экран не меняется, поэтому проверку задачи запускаем руками
-        if (model.area == Area.App(ref)) { EmbedHost.refresh(EmbedHost.app); return }
+        if (!model.launchDebounce.allow(now) || model.launchLock.isLocked(now)) return false
+        if (ref.pkg == model.navigatorPkg) { openNavigatorWindow(); return true }
+        if (model.area == Area.App(ref)) { EmbedHost.refresh(EmbedHost.app); return true }
         model.launchLock.begin(ref.key, now)
         model.starting = model.label(ref) ?: ref.pkg
         model.appKey = ref.key
         model.go(Area.App(ref))
+        return true
     }
 
 
