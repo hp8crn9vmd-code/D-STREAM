@@ -68,7 +68,7 @@
     <string name="set_fps">معدل الإطارات</string>
     <string name="set_fps_note">يُطبَّق عند الاتصال التالي. في التمرير المباشر لا يمكن تغيير معدل الإطارات.</string>
     <string name="set_fps_direct">في التمرير المباشر يحدد Android Auto معدل الإطارات</string>
-    <string name="set_aa_density">مقياس واجهة Android Auto</string>
+    <string name="set_aa_density">مقياس الواجهة</string>
     <string name="set_aa_density_auto">تلقائي · %1$d dpi</string>
     <string name="set_aa_density_manual">%1$d dpi</string>
     <string name="set_aa_density_auto_sub">كما هو محدد للدقة</string>
@@ -163,7 +163,7 @@
     <string name="mrate_22">22 كيلوهرتز</string>
 
     <!-- Music packet size (MediaChunk) -->
-    <string name="mchunk_auto">كما يرسله Android Auto</string>
+    <string name="mchunk_auto">تلقائي (حسب مخزن المصدر)</string>
     <string name="mchunk_4096">4096 بايت</string>
     <string name="mchunk_2560">2560 بايت (مثل Baidu)</string>
     <string name="mchunk_2048">2048 بايت</string>
