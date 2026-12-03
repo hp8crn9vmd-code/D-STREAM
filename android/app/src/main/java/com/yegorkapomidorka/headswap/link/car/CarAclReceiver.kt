@@ -31,15 +31,13 @@ class CarAclReceiver : BroadcastReceiver() {
         }
         // режим BOX: запомненное устройство - бокс, ACL поднимает его подключение, а не ожидание машины; отбоя по ACL нет
         val prefs = WlModePrefs(context)
-        if (prefs.mode == WlMode.BOX) return // retired wireless AA box
-        val cmd = WlPolicy.aclCmd(prefs.mode, action == BluetoothDevice.ACTION_ACL_CONNECTED)
+        val cmd = WlPolicy.aclCmd(prefs.mode, action == BluetoothDevice.ACTION_ACL_CONNECTED) ?: return
         if (action == BluetoothDevice.ACTION_ACL_CONNECTED) {
-            WLog.ev(WLog.TRIGGER, "acl-connected", "dev" to WLog.maskMac(addr), "cmd" to cmd?.name)
+            WLog.ev(WLog.TRIGGER, "acl-connected", "dev" to WLog.maskMac(addr), "cmd" to cmd.name)
             prefs.carMuted = false
             CarAutoStart.send(context, BridgeService.ACTION_WIFI_B_AUTO)
         } else {
-            WLog.ev(WLog.TRIGGER, "acl-disconnected", "dev" to WLog.maskMac(addr), "cmd" to cmd?.name)
-            if (cmd == null) return      // бокс: отбоя по ACL нет
+            WLog.ev(WLog.TRIGGER, "acl-disconnected", "dev" to WLog.maskMac(addr), "cmd" to cmd.name)
             // сервиса нет - гасить нечего; startService на пустой сервис из фона не нужен
             if (!BridgeService.alive) return
             val svc = BridgeService.ACTION_WIFI_B_AUTO_OFF
