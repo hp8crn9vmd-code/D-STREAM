@@ -25,10 +25,10 @@ class RailSwipe(
     fun onTouch(action: Int, x: Int, y: Int, px: Int, py: Int, w: Int, h: Int, enabled: Boolean, railHidden: Boolean): Boolean =
         synchronized(lock) {
             val act = action and 0xFF
-            if (act == AapMessages.TOUCH_DOWN) state = State.IDLE      // UP мог потеряться: новое касание начинает с нуля
+            if (act == SharedMediaInput.TOUCH_DOWN) state = State.IDLE      // UP мог потеряться: новое касание начинает с нуля
             when (state) {
                 State.IDLE -> {
-                    if (act != AapMessages.TOUCH_DOWN) return false
+                    if (act != SharedMediaInput.TOUCH_DOWN) return false
                     val inCorridor = enabled && w > h && h > 0 &&
                         x >= w * (if (railHidden) SHOW_X_MIN else X_MIN) && x <= w * X_MAX && y >= h * Y_MIN && y <= h * Y_MAX
                     if (inCorridor && !(px != 0 || py != 0)) {
@@ -39,14 +39,14 @@ class RailSwipe(
                     false
                 }
                 State.SKIP -> {
-                    if (act == AapMessages.TOUCH_UP || act == CANCEL) state = State.IDLE
+                    if (act == SharedMediaInput.TOUCH_UP || act == CANCEL) state = State.IDLE
                     false
                 }
                 State.TRACK -> {
                     when (act) {
-                        AapMessages.TOUCH_UP, CANCEL -> state = State.IDLE
-                        AapMessages.TOUCH_POINTER_DOWN, AapMessages.TOUCH_POINTER_UP -> state = State.SKIP
-                        AapMessages.TOUCH_MOVE -> {
+                        SharedMediaInput.TOUCH_UP, CANCEL -> state = State.IDLE
+                        SharedMediaInput.TOUCH_POINTER_DOWN, SharedMediaInput.TOUCH_POINTER_UP -> state = State.SKIP
+                        SharedMediaInput.TOUCH_MOVE -> {
                             if (px != 0 || py != 0) { state = State.SKIP; return false }
                             val sign = if (railHidden) 1 else -1
                             val dx = (x - startX) * sign           // вдоль нужного направления
@@ -67,7 +67,7 @@ class RailSwipe(
                     false
                 }
                 State.EAT -> {
-                    if (act == AapMessages.TOUCH_UP || act == CANCEL) state = State.IDLE
+                    if (act == SharedMediaInput.TOUCH_UP || act == CANCEL) state = State.IDLE
                     true
                 }
             }
