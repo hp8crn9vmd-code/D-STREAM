@@ -39,7 +39,7 @@
         <item>فعّل Bluetooth</item>
         <item>اتصل بشاشة السيارة</item>
     </string-array>
-    <string name="step_bluetooth_hint">مطلوب للمكالمات: في Android Auto تتم المكالمات عبر Bluetooth فقط.</string>
+    <string name="step_bluetooth_hint">مطلوب للمكالمات عبر البلوتوث وميزات الاتصال المتوافقة.</string>
     <string name="step_bluetooth_primary">فتح Bluetooth</string>
     <string name="step_bluetooth_short">Bluetooth للمكالمات</string>
 
@@ -48,7 +48,7 @@
         <item>اضغط «فتح إعدادات الموقع»</item>
         <item>فعّل مفتاح «استخدام الموقع»</item>
     </string-array>
-    <string name="step_location_hint">بدونه تعرض Google Maps وتطبيقات الخرائط الأخرى في Android Auto رسالة «مطلوب الوصول إلى الموقع».</string>
+    <string name="step_location_hint">يسمح لتطبيقات الملاحة بالوصول إلى الموقع عند الحاجة.</string>
     <string name="step_location_primary">فتح إعدادات الموقع</string>
     <string name="step_location_short">الموقع للخرائط</string>
 
