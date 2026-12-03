@@ -40,6 +40,15 @@ fun Context.shape(fill: Int, radiusDp: Number, stroke: Int = 0, strokeDp: Number
         if (stroke != 0) setStroke(dp(strokeDp), stroke)
     }
 
+/** Glass effect without live backdrop capture: works on existing View screens. */
+fun Context.glassSurface(radiusDp: Number): GradientDrawable {
+    val palette = GlassPalette.surface(clr(R.color.surf), clr(R.color.on), clr(R.color.on2), clr(R.color.line))
+    return GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(palette.top, palette.bottom)).apply {
+        cornerRadius = dp(radiusDp).toFloat()
+        setStroke(dp(1), palette.edge)
+    }
+}
+
 fun Context.oval(fill: Int): GradientDrawable = GradientDrawable().apply {
     shape = GradientDrawable.OVAL
     setColor(fill)
@@ -134,7 +143,7 @@ fun Context.sectionTitle(s: String): TextView = text(s, 14f, 600, clr(R.color.ac
 
 /** Белая карточка со скруглением. */
 fun Context.card(radiusDp: Number = 20, fill: Int = clr(R.color.surf)): LinearLayout = vbox().apply {
-    background = shape(fill, radiusDp)
+    background = if (fill == clr(R.color.surf)) glassSurface(radiusDp) else shape(fill, radiusDp)
     clipToOutline = true
 }
 
@@ -170,7 +179,7 @@ class ToggleRow(
         subView?.let { col.addView(it) }
         addView(col, lp(0, WRAP, 1f))
         addView(sw, lp(WRAP, WRAP))
-        background = ctx.rippleBg(if (standalone) ctx.shape(ctx.clr(R.color.surf), 20) else null, if (standalone) 20 else 0)
+        background = ctx.rippleBg(if (standalone) ctx.glassSurface(20) else null, if (standalone) 20 else 0)
         isClickable = true
         setOnClickListener { sw.toggle(); onChange(sw.isChecked) }
     }
@@ -214,7 +223,7 @@ class RadioRow(val ctx: Context, title: String, sub: String, val onPick: () -> U
 
     fun setSelected(sel: Boolean) {
         radio.isChecked = sel
-        view.background = ctx.rippleBg(ctx.shape(ctx.clr(if (sel) R.color.pric else R.color.surf), 20), 20)
+        view.background = ctx.rippleBg(if (sel) ctx.shape(ctx.clr(R.color.pric), 20) else ctx.glassSurface(20), 20)
         titleView.setTextColor(ctx.clr(if (sel) R.color.onpric else R.color.on))
         titleView.typeface = ctx.sans(if (sel) 600 else 500)
         subView.setTextColor(ctx.clr(if (sel) R.color.onpric else R.color.on2))
