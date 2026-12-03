@@ -10,19 +10,19 @@ enum class BridgeMode(val key: String) {
     DESKTOP("desktop");
 
     companion object {
-        val DEFAULT = ANDROID_AUTO
+        val DEFAULT = DESKTOP
 
         /** Trusted-дисплеи и права активации есть с Android 13; ниже режим DESKTOP недоступен. */
         const val DESKTOP_MIN_SDK = 33
 
         /** По ключу из prefs; неизвестное/пустое = по умолчанию. */
-        fun parse(key: String?): BridgeMode = values().firstOrNull { it.key == key } ?: DEFAULT
+        fun parse(key: String?): BridgeMode = DESKTOP
 
         fun desktopSupported(sdk: Int) = sdk >= DESKTOP_MIN_SDK
 
         /** Режим, который реально применяется: DESKTOP на Android ниже 13 трактуется как Android Auto. */
         fun effective(stored: BridgeMode, sdk: Int): BridgeMode =
-            if (stored == DESKTOP && !desktopSupported(sdk)) ANDROID_AUTO else stored
+            DESKTOP
 
         /** Живой хост (grace после обрыва USB) годится новой сессии только того же режима. */
         fun hostReusable(hostMode: BridgeMode, wanted: BridgeMode) = hostMode == wanted
