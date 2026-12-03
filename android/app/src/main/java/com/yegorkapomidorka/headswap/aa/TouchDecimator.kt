@@ -17,7 +17,7 @@ class TouchDecimator(
     private var pending: Ev? = null            // последний пропущенный MOVE
 
     fun onTouch(action: Int, x: Int, y: Int, px: Int, py: Int, every: Int) = synchronized(lock) {
-        val single = (action and 0xFF) == AapMessages.TOUCH_MOVE && px == 0 && py == 0 && action ushr 8 == 0
+        val single = (action and 0xFF) == SharedMediaInput.TOUCH_MOVE && px == 0 && py == 0 && action ushr 8 == 0
         if (every <= 1 || !single) {
             flushLocked()
             count = 0
