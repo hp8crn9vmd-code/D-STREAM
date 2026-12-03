@@ -4,4 +4,7 @@ package com.yegorkapomidorka.headswap.ui
 object StartupPolicy {
     fun showSetup(onboardingDone: Boolean, restored: Boolean, command: Boolean, usb: Boolean): Boolean =
         !onboardingDone && !restored && !command && !usb
+
+    fun showDriveProfile(profileComplete: Boolean, restored: Boolean, command: Boolean, usb: Boolean): Boolean =
+        !profileComplete && !restored && !command && !usb
 }
