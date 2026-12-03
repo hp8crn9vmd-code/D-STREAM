@@ -13,4 +13,12 @@ class StartupPolicyTest {
                             !done && !restored && !command && !usb,
                             StartupPolicy.showSetup(done, restored, command, usb))
     }
+    @Test fun appPickerNeverInterruptsUsbOrRestoredOrCommandLaunch() {
+        for (complete in listOf(false, true))
+            for (restored in listOf(false, true))
+                for (command in listOf(false, true))
+                    for (usb in listOf(false, true))
+                        assertEquals(!complete && !restored && !command && !usb,
+                            StartupPolicy.showDriveProfile(complete, restored, command, usb))
+    }
 }
