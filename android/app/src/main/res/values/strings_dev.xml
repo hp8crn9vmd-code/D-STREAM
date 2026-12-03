@@ -21,7 +21,7 @@
     <string name="dev_meta_art16k_sub">For clusters that don\'t show the cover (e.g. Honda CR-V 2026, SEMIDRIVE X9). Lower quality on the head unit</string>
 
     <string name="dev_section_music_chunk">Music packet size (experimental)</string>
-    <string name="dev_music_chunk_note">Smaller means a smaller buffer on the head unit but more packets over USB. If the sound stutters, switch back to “As Android Auto sends it”</string>
+    <string name="dev_music_chunk_note">Smaller chunks reduce the head-unit buffer size but increase USB packet count. If audio stutters, switch back to Automatic.</string>
     <string name="dev_section_voice_chunk">Voice packet size (experimental)</string>
     <string name="dev_voice_chunk_note">Assistant replies and navigation prompts. Auto: 1024 B on VW CNS2 Delphi, otherwise as AA sends it</string>
     <string name="dev_section_tts_preroll">Silence before prompt (experimental)</string>
