@@ -78,12 +78,21 @@ class OnboardingPathTest {
         assertEquals(BridgeMode.DESKTOP, OnboardingPath.modeFor(BridgeMode.ANDROID_AUTO, StepId.DEVMODE))
         assertEquals(BridgeMode.DESKTOP, OnboardingPath.modeFor(BridgeMode.ANDROID_AUTO, StepId.ACTIVATE))
         assertEquals(BridgeMode.DESKTOP, OnboardingPath.modeFor(BridgeMode.ANDROID_AUTO, StepId.MODE))
-        assertEquals(BridgeMode.ANDROID_AUTO, OnboardingPath.modeFor(BridgeMode.ANDROID_AUTO, null))
+        assertEquals(BridgeMode.DESKTOP, OnboardingPath.modeFor(BridgeMode.ANDROID_AUTO, null))
         assertEquals(BridgeMode.DESKTOP, OnboardingPath.modeFor(BridgeMode.DESKTOP, StepId.AA_DEV))
         // и шаг не выпадает, когда он уже выполнен (режим разработчика включён на отладочном телефоне)
         val mode = OnboardingPath.modeFor(BridgeMode.ANDROID_AUTO, StepId.DEVMODE)
         val q = OnboardingPath.queue(mode, true, false, { true }, keep = StepId.DEVMODE)
         assertTrue(StepId.DEVMODE in q)
+    }
+
+    @Test
+    fun everyStoredModeAndEntryPointAlwaysSelectsIndependentDisplay() {
+        for (stored in BridgeMode.values()) {
+            for (entry in listOf<StepId?>(null) + StepId.values().toList()) {
+                assertEquals("stored=$stored entry=$entry", BridgeMode.DESKTOP, OnboardingPath.modeFor(stored, entry))
+            }
+        }
     }
 
     @Test
