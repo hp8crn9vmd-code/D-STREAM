@@ -110,3 +110,10 @@ Baseline: v1.0.0-lab (78db37f2cdbb9418f5a304d0d13d397cbfebeaf3). Preserve GPL-3.
 - Removed AA developer settings, unknown-source setup and legacy head-unit server startup from StepId, Readiness, OnboardingScreen and instructional mock screens. Existing normal Android permission, battery, independent display activation and CarLife profile steps preserved.
 - Removed dedicated retired setup resources in five locales. Updated readiness and onboarding tests to assert absence of the three retired keys, all valid steps registered uniquely, and independent path consistency. Original tests and mock screens remain recoverable from stage 7g history.
 - Stage 7h validation pending. A migration-only BridgeMode enum, shared historical identifiers and other unused resource strings still exist; no complete retirement or vehicle compatibility claim. Current independent display activation requirements remain unchanged. No main merge or publication.
+
+## Stage 7i — foreground status and server diagnostics retirement
+
+- Stage 7h source/build passed in run 47165550998; APK audit: 16 DEX files, 25 retired types absent. Both source archives passed SHA256 verification on independent extraction.
+- Removed legacy AA home-state monitor and notification fallback; foreground service uses independent display and CarLife status from startup. Shared presentation types remain production; historical pure HomeLogic and server-check policies remain test-only, with existing tests preserved.
+- Removed obsolete server-worked preference, failure tracker and certificate/self-test diagnostic fields. Test-only AA connector now owns its own failure tracker. Actual independent setup-error and media counters preserved.
+- Expanded APK audit from 25 to 32 descriptors. Stage 7i validation pending. Legacy mode enum and other shared historical names remain; no complete retirement or vehicle compatibility claim. No main merge or publication.
