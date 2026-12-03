@@ -31,6 +31,7 @@ class CarAclReceiver : BroadcastReceiver() {
         }
         // режим BOX: запомненное устройство - бокс, ACL поднимает его подключение, а не ожидание машины; отбоя по ACL нет
         val prefs = WlModePrefs(context)
+        if (prefs.mode == WlMode.BOX) return // retired wireless AA box
         val cmd = WlPolicy.aclCmd(prefs.mode, action == BluetoothDevice.ACTION_ACL_CONNECTED)
         val now = System.currentTimeMillis()
         val prevSeen = prefs.boxSeenMs
