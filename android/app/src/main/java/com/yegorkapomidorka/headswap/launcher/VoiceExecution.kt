@@ -125,7 +125,7 @@ class VoiceExecution(private val port: Port) {
                 }
                 is OneShotVoice.Effect.Execute -> prepare(effect)
                 is OneShotVoice.Effect.CancelExecution -> {
-                    if (pending?.id == effect.id) { pending = null; lookup = null; confirmedContact = null }
+                    if (voice.sessionId == effect.id) { pending = null; lookup = null; confirmedContact = null }
                     port.lifecycle(effect)
                     port.outcome(effect.id, Outcome.CANCELLED)
                 }
