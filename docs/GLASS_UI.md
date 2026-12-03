@@ -22,3 +22,7 @@ Original signal-lane D monogram, strong typography, calm neutral surfaces, singl
 ## Phase 02 — phone dashboard (initial implementation)
 
 Rebuilt header and status hierarchy in HomeScreen. One glass status panel, neutral logo tile, live state title allowed to wrap, action controls immediately following status, compact technical state rows with dividers and wrapping secondary labels. The full body scrolls on small screens and large text settings. Header follows locale direction, wordmark remains LTR. Original status provider, button handlers, activation flow and updater callbacks remain unchanged. No invented status data. New vector mark is original to D-STREAM; launcher icon and other screens are not yet redesigned. Build, visual device screenshots and layout/accessibility checks pending.
+
+### Phase 02 — palette integration
+
+Foundation accepted by CI run 47172513098 (source/build passed, protected CarLife and APK retirement gates passed). Graphite, silver and steel-blue tokens now replace the inherited amber identity in light, dark and medium View themes. Semantic success, warning and error tokens remain intact. Glass gradient tests now cover 21 samples in each of the three palettes. Other hardcoded drawable and Compose colors still need review. No visual screenshot or device verification yet. Dashboard and palette integration require a fresh build.
