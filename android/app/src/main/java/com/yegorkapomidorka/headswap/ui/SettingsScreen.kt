@@ -628,18 +628,14 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         }
         when (s.kind) {
             WlKind.STATE -> root.addView(statusCard(s, v), lp(MATCH, WRAP))
-            WlKind.BOX_WAIT -> {}
             else -> {}
         }
         val label = when (s.main) {
             WlMain.NONE -> null
             WlMain.PICK_CAR -> R.string.wl_car_pick
-            WlMain.PICK_BOX, WlMain.FLASH_BOX -> null
             WlMain.SAVE_NET -> R.string.wl_cw_save
             WlMain.WAIT_WIFI -> R.string.wl_start
-            WlMain.CONNECT_BOX -> null
             WlMain.HOTSPOT_ON -> R.string.wl_btn_hotspot_on
-            WlMain.OPEN_WIFI -> R.string.wl_btn_open_wifi
         }
         // высота кнопок задаётся явно: pill с WRAP сжимается до высоты текста
         if (label != null) {
@@ -801,9 +797,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         }
         val title = when (s.title) {
             WlTitle.CONNECTED -> R.string.wl_t_connected
-            WlTitle.CONNECTING -> R.string.wl_t_connecting
             WlTitle.HOTSPOT_OFF -> R.string.wl_t_hotspot_off
-            WlTitle.NO_BOX_WIFI -> R.string.wl_t_no_box_wifi
             else -> R.string.wl_t_waiting
         }
         val dot = when (s.dot) {
@@ -819,12 +813,12 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             v.wireless?.let { addView(c.text(it, 13f, 400, c.clr(R.color.on2))) }
         })
         card.addView(c.vbox(4).apply {
-            for ((step, state) in s.steps) addView(stepRow(step, state, v.name))
+            for ((step, state) in s.steps) addView(stepRow(step, state))
         })
         return card
     }
 
-    private fun stepRow(step: WlStep, state: WlStepState, deviceName: String): View {
+    private fun stepRow(step: WlStep, state: WlStepState): View {
         val c = ctx
         val label = when (step) {
             WlStep.BT_CAR -> R.string.wl_st_bt_car
@@ -832,14 +826,11 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             WlStep.JOIN_CAR_WIFI -> R.string.wl_st_join_cw
             WlStep.HOTSPOT -> if (state == WlStepState.ERROR) R.string.wl_st_hotspot else R.string.wl_st_hotspot_on
             WlStep.CAR_IN_NET -> R.string.wl_st_car_in_net
-            WlStep.BT_BOX -> R.string.wl_st_bt_box
-            WlStep.WIFI_BOX -> R.string.wl_st_wifi_box
             WlStep.CAR_LIVE -> R.string.wl_st_car_live
         }
         val right = when {
             state != WlStepState.ERROR -> null
             step == WlStep.HOTSPOT -> c.getString(R.string.wl_st_off)
-            step == WlStep.WIFI_BOX -> deviceName
             else -> null
         }
         return stepRowOf(c.getString(label), state, right)
@@ -883,12 +874,9 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private fun onWlMain(m: WlMain) {
         when (m) {
             WlMain.PICK_CAR -> onCarPick()
-            WlMain.PICK_BOX, WlMain.FLASH_BOX -> {}
             WlMain.SAVE_NET -> onCarWifiSave()
             WlMain.WAIT_WIFI -> onWirelessStart()
-            WlMain.CONNECT_BOX -> {}
             WlMain.HOTSPOT_ON -> DiagActions.run(host, "hotspot")
-            WlMain.OPEN_WIFI -> DiagActions.run(host, "wifi")
             WlMain.NONE -> {}
         }
     }
