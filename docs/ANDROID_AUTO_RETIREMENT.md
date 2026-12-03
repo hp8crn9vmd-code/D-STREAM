@@ -81,3 +81,10 @@ Baseline: v1.0.0-lab (78db37f2cdbb9418f5a304d0d13d397cbfebeaf3). Preserve GPL-3.
 - Removed BoxConnector from production and relocated BoxHandshake to test scope. Existing source history retains the connector for reference. Existing box framing tests remain unchanged.
 - Blocked automatic box entry points and new box selection, and disabled firmware launch. Existing BOX preference remains readable for migration; switching to an offered replacement uses existing profile-switch behavior. Other CarLife transports are not removed in this batch. Dormant firmware/UI code and historical policies still require further cleanup.
 - Expanded DEX audit to 18 types. Stage 7d compilation and validation pending. No change to CarLife authentication or main release.
+
+## Stage 7e — retired box firmware and settings cleanup
+
+- Stage 7d source/build jobs passed in run 47161197272. APK audit: 17 DEX files, 18 retired types absent.
+- Removed SmartBox firmware controls, permission callbacks, progress cards, purchasing link and connection actions from the settings screen. Removed BoxFlasher implementation and moved BoxFlashProto and BoxFw to test-only source; retain chunking and file validation regression tests and historical source.
+- Removed unreachable Bluetooth box dispatch and unused box firmware preferences. Legacy BOX mode remains readable solely to prompt an explicit supported replacement, preserving profile-switch behavior. Other CarLife transport modes unchanged.
+- Expanded APK audit to 21 type descriptors. Historical WlScreenLogic and WlPolicy still contain legacy branches; a further source audit is needed. Stage 7e compilation and tests pending. No main merge, firmware execution or release publication.
