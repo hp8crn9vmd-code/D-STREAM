@@ -50,10 +50,10 @@ class UpdateLogicTest {
 
     @Test
     fun picksApkByNameThenSingleApk() {
-        val apk = Asset("headswap-1.1.11.apk", "https://x/a.apk", 3_000_000, "sha256:00")
-        val other = Asset("headswap-1.1.11.apk.sha256", "https://x/a.sha", 64, null)
+        val apk = Asset("d-stream-1.1.11.apk", "https://x/a.apk", 3_000_000, "sha256:00")
+        val other = Asset("d-stream-1.1.11.apk.sha256", "https://x/a.sha", 64, null)
         assertEquals(apk, UpdateLogic.pickApk(listOf(other, apk), "1.1.11"))
-        val renamed = Asset("Headswap.apk", "https://x/h.apk", 3_000_000, null)
+        val renamed = Asset("D-STREAM.apk", "https://x/h.apk", 3_000_000, null)
         assertEquals(renamed, UpdateLogic.pickApk(listOf(renamed, other), "1.1.11"))
         assertNull(UpdateLogic.pickApk(listOf(other), "1.1.11"))
         // два APK с чужими именами: какой ставить, непонятно
@@ -71,11 +71,11 @@ class UpdateLogicTest {
 
     @Test
     fun tagFromRedirectLocation() {
-        assertEquals("v1.1.11", UpdateLogic.tagFromLocation("https://github.com/YegorkaPomidorka/headswap/releases/tag/v1.1.11"))
-        assertNull(UpdateLogic.tagFromLocation("https://github.com/YegorkaPomidorka/headswap/releases"))
+        assertEquals("v1.1.11", UpdateLogic.tagFromLocation("https://github.com/hp8crn9vmd-code/D-STREAM/releases/tag/v1.1.11"))
+        assertNull(UpdateLogic.tagFromLocation("https://github.com/hp8crn9vmd-code/D-STREAM/releases"))
         assertNull(UpdateLogic.tagFromLocation(null))
         assertEquals(
-            "https://github.com/YegorkaPomidorka/headswap/releases/download/v1.1.11/headswap-1.1.11.apk",
+            "https://github.com/hp8crn9vmd-code/D-STREAM/releases/download/v1.1.11/d-stream-1.1.11.apk",
             UpdateLogic.assetUrl("v1.1.11", "1.1.11"),
         )
     }
