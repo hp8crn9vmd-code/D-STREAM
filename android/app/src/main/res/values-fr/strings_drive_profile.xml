@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="drive_apps_title">Applications de la voiture</string>
+    <string name="drive_apps_intro">Choisissez trois applications installées. Maps, Téléphone et Gemini occupent des places fixes. Les choix sont enregistrés sur ce téléphone.</string>
+    <string name="drive_apps_maps">Google Maps</string>
+    <string name="drive_apps_phone">Téléphone</string>
+    <string name="drive_apps_gemini">Gemini</string>
+    <string name="drive_apps_custom">Application %1$d</string>
+    <string name="drive_apps_choose">Choisir une application installée</string>
+    <string name="drive_apps_missing">Indisponible sur ce téléphone</string>
+    <string name="drive_apps_voice_pending">Configuration et compatibilité vocales à vérifier</string>
+    <string name="drive_apps_count">%1$d applications disponibles sur 3</string>
+    <string name="drive_apps_done">Terminé</string>
+    <string name="drive_apps_clear">Effacer la sélection</string>
+</resources>
