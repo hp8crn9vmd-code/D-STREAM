@@ -341,24 +341,6 @@ class DevScreen(host: MainActivity) : Screen(host) {
     }
 
     /** Карточка «Своё разрешение»: переключатель и, когда включено, поля ширины/высоты с живым расчётом. */
-    /** Набор сертификатов ГУ для рукопожатия с Android Auto (JVC или HUR), применяется при следующем подключении. */
-    private fun certCard(): View {
-        val c = ctx
-        val sets = listOf("jvc", "hur")
-        lateinit var seg: Segmented
-        seg = Segmented(c, sets.map { it.uppercase() }, 16f) {
-            aa.certSet = sets[it]
-            seg.setSelected(it)
-        }
-        seg.setSelected(sets.indexOf(aa.certSet))
-        return c.vbox(8).apply {
-            background = c.shape(c.clr(R.color.surf), 20)
-            pad(c, 12, 12, 12, 12)
-            addView(seg.view, lp(MATCH, WRAP))
-            addView(c.text(c.getString(R.string.set_apply_next), 14f, 400, c.clr(R.color.on2)).apply { pad(c, 6, 0, 6, 0) })
-        }
-    }
-
     private fun customResCard(): LinearLayout {
         val c = ctx
         val card = c.card()
