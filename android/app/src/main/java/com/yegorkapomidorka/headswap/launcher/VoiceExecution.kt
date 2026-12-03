@@ -9,7 +9,7 @@ class VoiceExecution(private val port: Port) {
     data class Gates(val connected: Boolean, val optedIn: Boolean, val permitted: Boolean) {
         val allowed get() = connected && optedIn && permitted
     }
-    enum class Outcome { SUBMITTED, UNSUPPORTED, REJECTED, CANCELLED, FAILED }
+    enum class Outcome { SUBMITTED, DRAFT_OPENED, UNSUPPORTED, REJECTED, CANCELLED, FAILED }
 
     enum class Lookup { INITIAL, RECHECK }
 
@@ -22,6 +22,8 @@ class VoiceExecution(private val port: Port) {
         fun confirm(id: Long, action: VoiceCommandPolicy.Action)
         fun requestContact(id: Long, name: String, lookup: Lookup): Boolean = false
         fun confirmCall(id: Long, contact: VoiceContact.Target): Boolean = false
+        fun confirmMessage(id: Long, contact: VoiceContact.Target, app: AppRef, body: String): Boolean = false
+        fun dispatchMessage(contact: VoiceContact.Target, app: AppRef, body: String): Outcome = Outcome.UNSUPPORTED
         fun dispatchCall(contact: VoiceContact.Target, dialer: AppRef): Outcome = Outcome.UNSUPPORTED
         fun dispatch(action: VoiceCommandPolicy.Action): Outcome
         fun outcome(id: Long, result: Outcome)
@@ -74,17 +76,24 @@ class VoiceExecution(private val port: Port) {
             finish(id, Outcome.CANCELLED)
             return
         }
-        if (item.action is VoiceCommandPolicy.Action.Call) {
+        if (requiresContact(item.action)) {
             if (confirmedContact == null) { finish(id, Outcome.REJECTED); return }
             pending = item
             requestContact(item, Lookup.RECHECK)
         } else dispatch(item)
     }
 
+    private fun requiresContact(action: VoiceCommandPolicy.Action) =
+        action is VoiceCommandPolicy.Action.Call || action is VoiceCommandPolicy.Action.Message
+
     private fun requestContact(item: Pending, stage: Lookup) {
-        val action = item.action as? VoiceCommandPolicy.Action.Call ?: return
+        val name = when (val action = item.action) {
+            is VoiceCommandPolicy.Action.Call -> action.contact
+            is VoiceCommandPolicy.Action.Message -> action.contact
+            else -> return
+        }
         lookup = stage
-        if (!runCatching { port.requestContact(item.id, action.contact, stage) }.getOrDefault(false))
+        if (!runCatching { port.requestContact(item.id, name, stage) }.getOrDefault(false))
             finish(item.id, Outcome.UNSUPPORTED)
     }
 
@@ -100,7 +109,13 @@ class VoiceExecution(private val port: Port) {
         }
         if (stage == Lookup.INITIAL) {
             confirmedContact = found
-            if (!runCatching { port.confirmCall(id, found) }.getOrDefault(false))
+            if (!runCatching {
+                when (val action = item.action) {
+                    is VoiceCommandPolicy.Action.Call -> port.confirmCall(id, found)
+                    is VoiceCommandPolicy.Action.Message -> port.confirmMessage(id, found, action.ref, action.body)
+                    else -> false
+                }
+            }.getOrDefault(false))
                 finish(id, Outcome.UNSUPPORTED)
         } else {
             if (confirmedContact != found) { finish(id, Outcome.REJECTED); return }
@@ -148,7 +163,7 @@ class VoiceExecution(private val port: Port) {
         val item = Pending(effect.id, effect.command, ready.action, target(ready.action, context))
         if (ready.confirmationRequired) {
             pending = item
-            if (item.action is VoiceCommandPolicy.Action.Call) {
+            if (requiresContact(item.action)) {
                 requestContact(item, Lookup.INITIAL)
                 return
             }
@@ -172,11 +187,18 @@ class VoiceExecution(private val port: Port) {
         refresh()
         if (voice.phase != OneShotVoice.Phase.EXECUTING || voice.sessionId != item.id) return
         val outcome = runCatching {
-            if (item.action is VoiceCommandPolicy.Action.Call) {
-                val contact = confirmedContact
-                val dialer = item.target
-                if (contact == null || dialer == null) Outcome.REJECTED else port.dispatchCall(contact, dialer)
-            } else port.dispatch(item.action)
+            when (val action = item.action) {
+                is VoiceCommandPolicy.Action.Call -> {
+                    val contact = confirmedContact
+                    val dialer = item.target
+                    if (contact == null || dialer == null) Outcome.REJECTED else port.dispatchCall(contact, dialer)
+                }
+                is VoiceCommandPolicy.Action.Message -> {
+                    val contact = confirmedContact
+                    if (contact == null) Outcome.REJECTED else port.dispatchMessage(contact, action.ref, action.body)
+                }
+                else -> port.dispatch(action)
+            }
         }.getOrDefault(Outcome.FAILED)
         finish(item.id, outcome)
     }
