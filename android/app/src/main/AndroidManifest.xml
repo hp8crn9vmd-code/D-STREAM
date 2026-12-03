@@ -69,6 +69,10 @@
 
     <!-- без queries на API 30+ пакет Android Auto не виден (проверка установки, запуск настроек) -->
     <queries>
+        <!-- Discover the system on-device speech recognition service. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
         <!-- свой хост Car App Library: навигаторы рабочего стола (carapp/CarAppCatalog.kt) -->
         <intent>
             <action android:name="androidx.car.app.CarAppService" />
