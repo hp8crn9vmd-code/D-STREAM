@@ -2,7 +2,6 @@ package com.yegorkapomidorka.headswap.ui
 
 import android.Manifest
 import android.app.PendingIntent
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -16,7 +15,6 @@ import com.yegorkapomidorka.headswap.AppLog
 import com.yegorkapomidorka.headswap.BridgeService
 import com.yegorkapomidorka.headswap.CarLifeState
 import com.yegorkapomidorka.headswap.R
-import com.yegorkapomidorka.headswap.aa.AaCreds
 import com.yegorkapomidorka.headswap.aa.AaServerCheck
 import com.yegorkapomidorka.headswap.aa.ManualServerCheck
 import com.yegorkapomidorka.headswap.aa.PhoneMicCapture
@@ -28,8 +26,6 @@ import com.yegorkapomidorka.headswap.aa.TranscodeSelfCheck
  * сканирование USB, старт/стоп сервиса моста, запуск сервера ГУ, диагностика.
  */
 object Actions {
-    private const val AA_PACKAGE = "com.google.android.projection.gearhead"
-    private const val AA_SETTINGS_ACTIVITY = "com.google.android.projection.gearhead.companion.settings.DefaultSettingsActivity"
 
     /** Сканировать: показать и залогировать все поля аксессуара; без разрешения запросить; с разрешением запустить сервис. */
     fun scan(ctx: Context, reason: String) {
