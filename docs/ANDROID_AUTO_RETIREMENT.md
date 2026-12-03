@@ -103,3 +103,10 @@ Baseline: v1.0.0-lab (78db37f2cdbb9418f5a304d0d13d397cbfebeaf3). Preserve GPL-3.
 - New StartupPolicy restricts automatic setup to a fresh normal launch, covered by all 16 input combinations. USB startup and restored/debug launches retain existing setup suppression.
 - Google Maps continues through the independent embedded-display path; AA-only instrument-cluster hints and server prompt removed. Old hint preferences for unsupported apps are ignored rather than reported as active. Other supported navigator hint paths remain unchanged. Historical shadow decision rule remains test-only.
 - Stage 7g build and regression verification pending. Residual historical readiness steps and shared identifiers/resources require review; this is not proof of complete removal or field compatibility. No changes to CarLife authentication or main.
+
+## Stage 7h — remove retired setup steps
+
+- Stage 7g source/build passed in run 47164351942; APK audit reported 16 DEX files and 25 retired types absent.
+- Removed AA developer settings, unknown-source setup and legacy head-unit server startup from StepId, Readiness, OnboardingScreen and instructional mock screens. Existing normal Android permission, battery, independent display activation and CarLife profile steps preserved.
+- Removed dedicated retired setup resources in five locales. Updated readiness and onboarding tests to assert absence of the three retired keys, all valid steps registered uniquely, and independent path consistency. Original tests and mock screens remain recoverable from stage 7g history.
+- Stage 7h validation pending. A migration-only BridgeMode enum, shared historical identifiers and other unused resource strings still exist; no complete retirement or vehicle compatibility claim. Current independent display activation requirements remain unchanged. No main merge or publication.
