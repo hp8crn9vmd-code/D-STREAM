@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="drive_apps_title">Car screen apps</string>
+    <string name="drive_apps_intro">Choose three installed apps. Maps, Phone and Gemini have fixed roles. Changes are saved on this phone.</string>
+    <string name="drive_apps_maps">Google Maps</string>
+    <string name="drive_apps_phone">Phone</string>
+    <string name="drive_apps_gemini">Gemini</string>
+    <string name="drive_apps_custom">App %1$d</string>
+    <string name="drive_apps_choose">Choose an installed app</string>
+    <string name="drive_apps_missing">Unavailable on this phone</string>
+    <string name="drive_apps_voice_pending">Voice assistant setup and compatibility not yet verified</string>
+    <string name="drive_apps_count">%1$d of 3 selected apps available</string>
+    <string name="drive_apps_done">Done</string>
+    <string name="drive_apps_clear">Clear selection</string>
+</resources>
