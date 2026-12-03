@@ -33,20 +33,10 @@ class CarAclReceiver : BroadcastReceiver() {
         val prefs = WlModePrefs(context)
         if (prefs.mode == WlMode.BOX) return // retired wireless AA box
         val cmd = WlPolicy.aclCmd(prefs.mode, action == BluetoothDevice.ACTION_ACL_CONNECTED)
-        val now = System.currentTimeMillis()
-        val prevSeen = prefs.boxSeenMs
-        if (prefs.mode == WlMode.BOX) prefs.boxSeenMs = now
         if (action == BluetoothDevice.ACTION_ACL_CONNECTED) {
             WLog.ev(WLog.TRIGGER, "acl-connected", "dev" to WLog.maskMac(addr), "cmd" to cmd?.name)
-            if (cmd == AclCmd.BOX_AUTO) {
-                if (!WlPolicy.boxAutoStart(prefs.boxMuted, prevSeen, now)) {
-                    WLog.ev(WLog.TRIGGER, "box-muted", "gapMs" to now - prevSeen)
-                    return
-                }
-                prefs.boxMuted = false
-            } else prefs.carMuted = false      // новая поездка снимает «Стоп»
-            val svc = if (cmd == AclCmd.BOX_AUTO) BridgeService.ACTION_BOX_AUTO else BridgeService.ACTION_WIFI_B_AUTO
-            CarAutoStart.send(context, svc)
+            prefs.carMuted = false
+            CarAutoStart.send(context, BridgeService.ACTION_WIFI_B_AUTO)
         } else {
             WLog.ev(WLog.TRIGGER, "acl-disconnected", "dev" to WLog.maskMac(addr), "cmd" to cmd?.name)
             if (cmd == null) return      // бокс: отбоя по ACL нет
