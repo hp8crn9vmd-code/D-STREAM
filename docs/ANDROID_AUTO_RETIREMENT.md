@@ -34,3 +34,11 @@ Baseline: v1.0.0-lab (78db37f2cdbb9418f5a304d0d13d397cbfebeaf3). Preserve GPL-3.
 - AapTls and AapFraming relocated to JVM regression fixtures. Legacy permissive trust manager is test-only and is not an acceptable security pattern for new engines.
 - Generic setup error messages retained; CarLife authentication files unchanged. Shared AapMessages constants and AaPrefs still require separation; no complete retirement claim yet.
 - Stage 4 build and tests pending; do not merge to main until verified.
+
+## Stage 5 — message and geometry contract isolation
+
+- Stage 4 build and source jobs passed in CI run 47153249920.
+- AapMessages, its protobuf writer and service-discovery serializer retained in JVM test scope, with the original display-geometry adapter moved to a test extension.
+- Seven production consumers now depend on SharedMediaInput; existing numerical touch and media identifiers and diagnostic labels are preserved. Three new regression tests cover the shared identifiers.
+- Shared geometry and CarLife protocol files are preserved. Legacy metadata parsing and preferences remain in production and need further review; no complete retirement claim.
+- Stage 5 validation pending. No production release or main merge.
