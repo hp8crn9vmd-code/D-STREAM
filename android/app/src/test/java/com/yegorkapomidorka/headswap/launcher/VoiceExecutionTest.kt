@@ -9,7 +9,7 @@ class VoiceExecutionTest {
     private val maps = AppRef(DriveProfile.MAPS_PACKAGE,"Maps")
     private val phone = AppRef("phone.default","Dialer")
     private val whatsapp = AppRef("com.whatsapp","Main")
-    private fun context(dialer: AppRef = phone, selected: AppRef? = whatsapp): VoiceCommandPolicy.Context =
+    private fun testContext(dialer: AppRef = phone, selected: AppRef? = whatsapp): VoiceCommandPolicy.Context =
         VoiceCommandPolicy.Context(
             DriveProfile.slots(DriveProfile.Selection(listOf(selected,null,null)),
                 listOf(maps,dialer,whatsapp),"com.dstream",dialer.pkg,false),
@@ -18,7 +18,7 @@ class VoiceExecutionTest {
 
     private inner class Fake : VoiceExecution.Port {
         var state = VoiceExecution.Gates(true,true,true)
-        var profile = context()
+        var profile: VoiceCommandPolicy.Context = testContext()
         var time = 0L
         var active: Long? = null
         var request: Pair<Long,Action>? = null
@@ -27,7 +27,7 @@ class VoiceExecutionTest {
         val trace = mutableListOf<String>()
         var failure = false
         override fun gates() = state
-        override fun context() = profile
+        override fun context(): VoiceCommandPolicy.Context = profile
         override fun now() = time
         override fun lifecycle(effect: OneShotVoice.Effect) { trace.add(effect.javaClass.simpleName) }
         override fun wakeDetector(generation: Long, enabled: Boolean) {
@@ -85,11 +85,11 @@ class VoiceExecutionTest {
     @Test fun changedDialerOrSelectionInvalidatesConfirmation() {
         val p = Fake(); val v = VoiceExecution(p); v.refresh()
         v.wakeWithCommand(p.active!!,"Google","call Ahmed")
-        p.profile = context(AppRef("phone.changed","Dialer"))
+        p.profile = testContext(AppRef("phone.changed","Dialer"))
         v.confirmation(1,true)
         assertEquals(1L to Outcome.REJECTED,p.results.last())
         v.wakeWithCommand(p.active!!,"Gemini","WhatsApp Ahmed message Hello")
-        p.profile = context(selected=null)
+        p.profile = testContext(selected=null)
         v.confirmation(2,true)
         assertEquals(2L to Outcome.REJECTED,p.results.last())
         assertTrue(p.actions.isEmpty())
