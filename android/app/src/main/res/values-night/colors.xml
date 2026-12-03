@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Палитра DARK из design/project/*.dc.html -->
+<!-- D-STREAM automotive glass theme: semantic status colors retained. -->
 <resources>
-    <color name="bg">#0E141A</color>
-    <color name="surf">#172026</color>
-    <color name="surf2">#212B31</color>
-    <color name="on">#E0E8EB</color>
-    <color name="on2">#A6B6BC</color>
-    <color name="line">#3A484E</color>
-    <color name="pri">#F2B33D</color>
-    <color name="onpri">#261A00</color>
-    <color name="acc">#F2B33D</color>
-    <color name="pric">#4D3800</color>
-    <color name="onpric">#FFDEA6</color>
+    <color name="bg">#10151B</color>
+    <color name="surf">#202A34</color>
+    <color name="surf2">#2B3743</color>
+    <color name="on">#EDF2F7</color>
+    <color name="on2">#B3C1CE</color>
+    <color name="line">#465564</color>
+    <color name="pri">#DDE7EF</color>
+    <color name="onpri">#14212D</color>
+    <color name="acc">#91C8F4</color>
+    <color name="pric">#30495C</color>
+    <color name="onpric">#E2F0FA</color>
     <color name="ok">#82D6A6</color>
     <color name="okc">#133D29</color>
     <color name="onok">#00391F</color>
