@@ -23,7 +23,6 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import com.yegorkapomidorka.headswap.aa.AaBridgeCore
-import com.yegorkapomidorka.headswap.aa.AaShadowNav
 import com.yegorkapomidorka.headswap.aa.DesktopNavHints
 import com.yegorkapomidorka.headswap.carapp.CarAppHost
 import com.yegorkapomidorka.headswap.aa.AaPrefs
@@ -1252,7 +1251,6 @@ class BridgeService : Service() {
         val screenOn = getSystemService(PowerManager::class.java).isInteractive
         val cfg = SessionConfig(
             screenOn, false, dexPrefs.desktopFps,
-            // ПРОБНИК: навигация из теневой AA-сессии (AaShadowNav), без неё подписку ГУ просто никто не кормит.
             // Музыку кормит DesktopMediaMeta из MediaSession (h1054); с false MEDIA_INFO резался в sendMediaInfo
             metaMusic = aaPrefs.metaMusic, metaArt16k = aaPrefs.metaArt16k, metaNavi = aaPrefs.metaNavi, naviField6 = aaPrefs.naviField6, desktopVideo = desktopVideo,
         )
@@ -1423,7 +1421,6 @@ class BridgeService : Service() {
     private fun onDesktopHostTornDown(owner: BridgeHost) {
         if (host === owner) host = null
         AppLog.i("DEX: источник закрыт")
-        AaShadowNav.stop()
         CarAppHost.stop()
         DesktopNavHints.target = null
         com.yegorkapomidorka.headswap.dex.DesktopMediaMeta.stop()
