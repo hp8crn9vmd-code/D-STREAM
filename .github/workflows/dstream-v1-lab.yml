@@ -8,12 +8,32 @@ on:
 permissions:
   contents: read
 jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Create and verify source archives independently
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p source-dist
+          git archive --format=zip --prefix=d-stream-1.0.0/ -o source-dist/d-stream-1.0.0.zip HEAD
+          git archive --format=tar.gz --prefix=d-stream-1.0.0/ -o source-dist/d-stream-1.0.0.tar.gz HEAD
+          unzip -tq source-dist/d-stream-1.0.0.zip
+          tar -tzf source-dist/d-stream-1.0.0.tar.gz > /dev/null
+          (cd source-dist && sha256sum *.zip *.tar.gz > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d-stream-1.0.0-source-verified
+          path: source-dist/
+          if-no-files-found: error
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -24,7 +44,17 @@ jobs:
           sdkmanager_path="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           test -x "$sdkmanager_path"
           "$sdkmanager_path" --version
-          "$sdkmanager_path" --install "platforms;android-37" "build-tools;37.0.0"
+          "$sdkmanager_path" --list --channel=3 > "$RUNNER_TEMP/sdk-packages.txt"
+          grep -E 'platforms;android-37|platforms;android-CinnamonBun|build-tools;37' "$RUNNER_TEMP/sdk-packages.txt" || true
+          platform="platforms;android-37"
+          tools_package=$(awk -F'|' '{gsub(/^[ \t]+|[ \t]+$/, "", $1); if ($1 ~ /^build-tools;37\.[0-9]+\.[0-9]+$/) print $1}' "$RUNNER_TEMP/sdk-packages.txt" | sort -Vu | tail -1)
+          if [ -z "$tools_package" ]; then
+            tools_package=$(awk -F'|' '{gsub(/^[ \t]+|[ \t]+$/, "", $1); if ($1 ~ /^build-tools;37\./) print $1}' "$RUNNER_TEMP/sdk-packages.txt" | sort -Vu | tail -1)
+          fi
+          test -n "$tools_package"
+          "$sdkmanager_path" --install --channel=3 "$platform" "$tools_package"
+          test -f "$ANDROID_HOME/platforms/android-37/android.jar"
+          printf 'DSTREAM_BUILD_TOOLS=%s/build-tools/%s\n' "$ANDROID_HOME" "${tools_package#build-tools;}" >> "$GITHUB_ENV"
       - name: Build and test
         working-directory: android
         run: bash ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest
@@ -34,7 +64,7 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           cp android/app/build/outputs/apk/debug/app-debug.apk dist/d-stream-1.0.0-debug.apk
-          tools="$ANDROID_HOME/build-tools/37.0.0"
+          tools="$DSTREAM_BUILD_TOOLS"
           "$tools/aapt" dump badging dist/d-stream-1.0.0-debug.apk > /tmp/badging.txt
           grep -F "package: name='com.dstream.app' versionCode='1' versionName='1.0.0'" /tmp/badging.txt
           "$tools/apksigner" verify --verbose dist/d-stream-1.0.0-debug.apk
@@ -47,7 +77,7 @@ jobs:
           path: dist/
           if-no-files-found: error
   publish:
-    needs: build
+    needs: [build, source]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
