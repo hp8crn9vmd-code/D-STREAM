@@ -15,7 +15,7 @@ class AaConnector(
     private val options: () -> AapOptions = { AapOptions() },
     private val retryMs: Long = 3000,
     private val failures: ServerFailures = AaState.serverFailures,
-    private val sessionFactory: (AaVideoSink, AapOptions, (String, Boolean) -> Unit, (String, Boolean) -> Unit) -> AapSession =
+    private val sessionFactory: (DisplayVideoSink, AapOptions, (String, Boolean) -> Unit, (String, Boolean) -> Unit) -> AapSession =
         { sink, o, lg, end -> AapSession(creds, sink, o, lg, onEnd = end) },
 ) : AaLifecycle {
     @Volatile private var stopping = false
