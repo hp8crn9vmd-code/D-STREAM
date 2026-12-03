@@ -37,7 +37,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
             minimumHeight = c.dp(72)
             val mark = FrameLayout(c).apply {
                 background = c.glassSurface(12)
-                addView(c.icon(R.drawable.ic_logo, 22, c.clr(R.color.on)),
+                addView(c.icon(R.drawable.ic_dstream_mark, 22, c.clr(R.color.on)),
                     FrameLayout.LayoutParams(c.dp(22), c.dp(22), Gravity.CENTER))
             }
             addView(mark, lp(c.dp(40), c.dp(40)))
