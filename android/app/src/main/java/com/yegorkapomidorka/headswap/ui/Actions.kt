@@ -64,22 +64,7 @@ object Actions {
         ctx.startForegroundService(Intent(ctx, BridgeService::class.java).setAction(BridgeService.ACTION_STOP))
     }
 
-    /** Самопроверка сертификатов AA и TLS без сети: результат в лог и AaState.selftest. */
-    fun aaSelftest(ctx: Context) { AppLog.i("D-STREAM: Android Auto retired") }
-
     fun transcodeTest(ctx: Context, opts: String) = TranscodeSelfCheck.run(ctx, opts)
-
-    /** Настройки Android Auto (сервер ГУ): HyperOS прячет их из системных настроек. */
-    fun openAaSettings(ctx: Context) { AppLog.i("D-STREAM: Android Auto retired") }
-
-    /**
-     * Кнопка «Открыть Android Auto» на главном экране и в онбординге: сервер ГУ включает пользователь сам
-     * (⋮ → «Вкл. сервер головного устр-ва»), поэтому только снимаем «Машина отключена» и открываем настройки AA.
-     */
-    fun startServerFromUi(ctx: Context) {
-        HeadswapStatus.markServerRequested()
-        openAaSettings(ctx)
-    }
 
     /** Проверка микрофона телефона без машины: 2 с AudioRecord, в лог сколько байт (ждём около 64000) и пик. */
     fun micTest(ctx: Context) {
