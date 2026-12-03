@@ -22,7 +22,6 @@ import com.yegorkapomidorka.headswap.CarLifeState
 import com.yegorkapomidorka.headswap.MainActivity
 import com.yegorkapomidorka.headswap.R
 import com.yegorkapomidorka.headswap.aa.AaPrefs
-import com.yegorkapomidorka.headswap.aa.AaServerCheck
 import com.yegorkapomidorka.headswap.aa.BridgeMode
 import com.yegorkapomidorka.headswap.update.Updater
 
@@ -95,7 +94,6 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         updKey = null
         syncMode()
         // открыли экран: проверяем сервер ГУ короткой сессией (в режиме «Свой лаунчер» порт 5277 не нужен)
-        if (!desktopMode) AaServerCheck.wantAuto()
         tick()
     }
 
@@ -131,7 +129,6 @@ class HomeScreen(host: MainActivity) : Screen(host) {
             tickDesktop()
             return
         }
-        AaServerCheck.autoTick(ctx)
         val st = HeadswapStatus.current(ctx)
         val wl = wirelessLine()
         if (st == lastState && wl == lastWireless) return
