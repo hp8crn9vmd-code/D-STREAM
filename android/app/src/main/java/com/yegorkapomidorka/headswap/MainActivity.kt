@@ -93,6 +93,11 @@ class MainActivity : Activity() {
         restoreScreens(savedInstanceState)
         val hadCmd = intent?.getStringExtra(EXTRA_CMD) != null
         val fromUsb = intent?.action == UsbManager.ACTION_USB_ACCESSORY_ATTACHED
+        // A normal fresh phone launch offers the missing profile, never a USB or debug launch.
+        if (savedInstanceState == null && !hadCmd && !fromUsb &&
+            com.yegorkapomidorka.headswap.launcher.LauncherPrefs(this).driveProfile.custom.any { it == null }) {
+            showDriveProfile()
+        }
         if (StartupPolicy.showSetup(UiPrefs(this).onboardingDone, savedInstanceState != null, hadCmd, fromUsb)) {
             showOnboarding()
         }
@@ -227,6 +232,8 @@ class MainActivity : Activity() {
 
     fun showSettings() = push("settings", SettingsScreen(this))
 
+    fun showDriveProfile() = push("drive_profile", com.yegorkapomidorka.headswap.ui.DriveProfileScreen(this))
+
     fun showSettingsSection(s: SettingsSection) = push("settings:${s.key}", SettingsSectionScreen(this, s))
 
     fun showDev() = push("dev", DevScreen(this))
@@ -246,6 +253,7 @@ class MainActivity : Activity() {
         for (k in savedKeys.drop(1)) {
             when (k) {
                 "settings" -> showSettings()
+                "drive_profile" -> showDriveProfile()
                 "dev" -> showDev()
                 "diag" -> showDiag()
                 "about" -> showAbout()
