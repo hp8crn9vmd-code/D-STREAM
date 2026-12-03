@@ -39,14 +39,14 @@ class AapStats {
 
 class AapSession(
     private val creds: AapCredentials,
-    private val sink: AaVideoSink,
+    private val sink: DisplayVideoSink,
     private val opts: AapOptions = AapOptions(),
     private val log: (String, Boolean) -> Unit = { _, _ -> },
     private val socketFactory: (() -> Socket)? = null,
     private val onEstablished: () -> Unit = {},
     private val onFirstVideo: () -> Unit = {},
     private val onEnd: (reason: String, ok: Boolean) -> Unit = { _, _ -> },
-) : AaPeer {
+) : DisplayInputPeer {
     val stats = AapStats()
 
     @Volatile private var stopReason: String? = null
