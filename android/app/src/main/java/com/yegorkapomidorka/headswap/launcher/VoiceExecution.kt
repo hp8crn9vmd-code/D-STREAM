@@ -9,7 +9,7 @@ class VoiceExecution(private val port: Port) {
     data class Gates(val connected: Boolean, val optedIn: Boolean, val permitted: Boolean) {
         val allowed get() = connected && optedIn && permitted
     }
-    enum class Outcome { SUBMITTED, DRAFT_OPENED, UNSUPPORTED, REJECTED, CANCELLED, FAILED }
+    enum class Outcome { SUBMITTED, DRAFT_SUBMITTED, UNSUPPORTED, REJECTED, CANCELLED, FAILED }
 
     enum class Lookup { INITIAL, RECHECK }
 
@@ -104,7 +104,8 @@ class VoiceExecution(private val port: Port) {
         if (lookup != stage || voice.phase != OneShotVoice.Phase.EXECUTING) return
         lookup = null
         val found = (result as? VoiceContact.Result.Found)?.target
-        if (found == null || VoiceContact.numberKey(found.number) != found.number) {
+        if (found == null || found.contactId <= 0 || found.name.isBlank() ||
+            VoiceContact.numberKey(found.number) != found.number) {
             finish(id, Outcome.REJECTED); return
         }
         if (stage == Lookup.INITIAL) {
