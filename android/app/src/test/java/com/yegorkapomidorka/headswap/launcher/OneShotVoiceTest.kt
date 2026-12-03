@@ -89,4 +89,15 @@ class OneShotVoiceTest {
         assertEquals(listOf(Effect.StopCapture(1),Effect.StartWakeDetector),voice.command(1,"Maps",8000))
         assertEquals(Phase.WAITING_WAKE,voice.phase)
     }
+    @Test fun singleUtteranceExecutesWithoutOpeningAnotherCapture() {
+        val voice = OneShotVoice()
+        voice.configure(true,true,true)
+        assertTrue(voice.wakeWithCommand("radio","اتصل بأحمد",100).isEmpty())
+        assertEquals(listOf(Effect.StopWakeDetector,Effect.Execute(1,"اتصل بأحمد")),
+            voice.wakeWithCommand("جوجل","اتصل بأحمد",101))
+        assertTrue(voice.wakeWithCommand("Gemini","Maps",102).isEmpty())
+        assertEquals(listOf(Effect.StartWakeDetector),voice.completed(1))
+        assertEquals(listOf(Effect.StopWakeDetector,Effect.StartCapture(2)),
+            voice.wakeWithCommand("Gemini"," ",103))
+    }
 }
