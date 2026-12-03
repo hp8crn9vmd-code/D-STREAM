@@ -33,7 +33,6 @@ import com.yegorkapomidorka.headswap.dex.DexState
 @SuppressLint("NewApi")
 class LauncherActivity : ComponentActivity() {
     private val main = Handler(Looper.getMainLooper())
-    private var voiceBinding: LauncherVoiceBinding? = null
     private var connected by mutableStateOf(false)
     private var visible = false
     private var ownershipDeadline = 0L
@@ -42,7 +41,7 @@ class LauncherActivity : ComponentActivity() {
         override fun run() {
             if (!visible || isDestroyed) return
             when {
-                ownsDisplay() -> { connected = true; voiceBinding?.refresh() }
+                ownsDisplay() -> connected = true
                 currentDisplayId() <= 0 || SystemClock.elapsedRealtime() >= ownershipDeadline -> finish()
                 else -> main.postDelayed(this, 100)
             }
@@ -76,7 +75,6 @@ class LauncherActivity : ComponentActivity() {
             addAction(Intent.ACTION_USER_PRESENT)
         }, ContextCompat.RECEIVER_NOT_EXPORTED)
         LauncherModel.init(this)
-        voiceBinding = LauncherVoiceBinding(applicationContext)
         LauncherActions.startRouteCatcher(applicationContext) // опрос задач телефона живёт, пока жива активность (onDestroy гасит)
         routeCatcher = true
         ForeignActions.reload(this, currentDisplayId(), goHome = false) // сразу в чужой лаунчер, если он выбран
@@ -105,7 +103,6 @@ class LauncherActivity : ComponentActivity() {
         if (currentDisplayId() <= 0) return
         AppLog.i("LAUNCHER onNewIntent: HOME или смена лаунчера", false)
         ForeignActions.reload(this, currentDisplayId(), goHome = true)
-        voiceBinding?.refresh()
     }
 
     override fun onResume() {
@@ -114,7 +111,6 @@ class LauncherActivity : ComponentActivity() {
         ForeignActions.reload(this, currentDisplayId(), goHome = false) // «Домой» только по onNewIntent, иначе каждый возврат на экран сбрасывал бы лаунчер
         visible = true
         connected = ownsDisplay()
-        voiceBinding?.resume(currentDisplayId())
         LauncherKnob.resumed(this)
         val wb = if (android.os.Build.VERSION.SDK_INT >= 30)
             runCatching { windowManager.currentWindowMetrics.bounds.flattenToString() }.getOrNull() else null
@@ -132,7 +128,6 @@ class LauncherActivity : ComponentActivity() {
     override fun onPause() {
         AppLog.i("LAUNCHER активность ушла с экрана (onPause), дисплей=${currentDisplayId()}", false)
         visible = false
-        voiceBinding?.pause()
         LauncherKnob.paused(this)
         main.removeCallbacks(awaitOwnership)
         super.onPause()
@@ -142,8 +137,6 @@ class LauncherActivity : ComponentActivity() {
     private var routeCatcher = false
 
     override fun onDestroy() {
-        voiceBinding?.close()
-        voiceBinding = null
         if (routeCatcher) com.yegorkapomidorka.headswap.dex.PhoneAssistant.stopPhoneWatch()
         runCatching { unregisterReceiver(screenEvents) }
         LauncherKnob.paused(this) // приёмник в DesktopKeys остаётся: без живого экземпляра он сам отказывается
