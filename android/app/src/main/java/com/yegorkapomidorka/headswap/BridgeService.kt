@@ -26,12 +26,8 @@ import com.yegorkapomidorka.headswap.aa.AaBridgeCore
 import com.yegorkapomidorka.headswap.aa.AaShadowNav
 import com.yegorkapomidorka.headswap.aa.DesktopNavHints
 import com.yegorkapomidorka.headswap.carapp.CarAppHost
-import com.yegorkapomidorka.headswap.aa.AaConnector
-import com.yegorkapomidorka.headswap.aa.AaCertsMissingException
-import com.yegorkapomidorka.headswap.aa.AaCreds
 import com.yegorkapomidorka.headswap.aa.AaPrefs
 import com.yegorkapomidorka.headswap.aa.AaState
-import com.yegorkapomidorka.headswap.aa.AapOptions
 import com.yegorkapomidorka.headswap.aa.BridgeHost
 import com.yegorkapomidorka.headswap.aa.BridgeMode
 import com.yegorkapomidorka.headswap.aa.CallStateSource
@@ -109,8 +105,8 @@ class BridgeService : Service() {
 
     // --- режим Headswap Desktop (BridgeMode.DESKTOP); в режиме Android Auto всё ниже не используется ---
     /** Режим текущего/последнего AA- или desktop-хоста и сессии: снимается в startSession, не читается из prefs на лету. Только главная нить. */
-    private var hostMode = BridgeMode.ANDROID_AUTO
-    private var sessionMode = BridgeMode.ANDROID_AUTO
+    private var hostMode = BridgeMode.DESKTOP
+    private var sessionMode = BridgeMode.DESKTOP
     /** В этом экземпляре сервиса была desktop-сессия: onDestroy/finish чистят её глобальное состояние, даже если режим уже сменился. */
     private var desktopUsed = false
     private var desktopAudioImpl: DesktopAudioCapture? = null
@@ -1187,83 +1183,12 @@ class BridgeService : Service() {
         if (CarLifeState.wirelessSession) CarLifeState.wlStage = WlStage.UP      // 6/6: ГУ уже подключилась (бокс - см. onBoxSocket)
         if (transport.caps.kind != TransportCaps.TCP6.kind) WLog.begin(transport.caps.kind)
 
-        // режим моста снимается на подключение; DESKTOP на Android ниже 13 трактуется как Android Auto
-        val wantedMode = BridgeMode.effective(AaPrefs(this).bridgeMode, Build.VERSION.SDK_INT)
-        if (wantedMode == BridgeMode.DESKTOP && desktopNotActivated(transport)) return
-        reconcileHostMode(wantedMode)
-        sessionMode = wantedMode
-        DexState.desktopSession = wantedMode == BridgeMode.DESKTOP
-        if (wantedMode == BridgeMode.DESKTOP) {
-            startDesktopSession(transport)
-            return
-        }
-
-        val aaPrefs = AaPrefs(this)
-        val screenOn = getSystemService(PowerManager::class.java).isInteractive
-        val cfg = SessionConfig(
-            screenOn, aaPrefs.micVrStatus, aaPrefs.fpsSetting,
-            metaMusic = aaPrefs.metaMusic, metaArt16k = aaPrefs.metaArt16k, metaNavi = aaPrefs.metaNavi, naviField6 = aaPrefs.naviField6,
-        )
-        MetaRelay.PROGRESS_UNIT = if (aaPrefs.progressSeconds) 1 else 1000
-        applyVideoTime(aaPrefs)
-
-        // AA-сессия к серверу ГУ на 127.0.0.1:5277 живёт на уровне сервиса (BridgeHost), а не этой USB-сессии
-        var h = host
-        // режим фиксируется на подключение (SDR уже ушёл). Сервер ГУ одноразовый, а перезапустить его теперь некому
-        // (службы спецвозможностей нет), поэтому живую AA с другой геометрией или DPI не закрываем: работаем со старым режимом
-        val chosenGeometry = aaPrefs.videoGeometry
-        val wantMode = chosenGeometry.effective(aaPrefs.transcode)
-        val wantDensity = aaPrefs.aaDensity
-        if (h != null && !h.isDead && h.core.videoMode != wantMode) {
-            AppLog.i("BRIDGE: видео-режим/DPI сменился (${h.core.videoMode.label} -> ${wantMode.label}), применится после перезапуска сервера ГУ")
-        } else if (h != null && !h.isDead && h.core.densityOverride != wantDensity) {
-            AppLog.i("BRIDGE: видео-режим/DPI сменился (DPI ${h.core.densityOverride} -> $wantDensity, 0 = авто), применится после перезапуска сервера ГУ")
-        }
-        if (h == null || h.isDead) {
-            h = createHost(aaPrefs, chosenGeometry, wantMode, wantDensity, previous = h)
-            host = h
-            if (h == null) {
-                // нет сертификата head unit или мост не собрался: причина уже в AaState.setupError, USB-сессию не открываем
-                transport.close()
-                CarLifeState.status = AaState.setupError ?: "мост не стартовал"
-                failStart()
-                return
-            }
-        } else {
-            AppLog.i("BRIDGE: AA-хост уже есть, переиспользую (grace=${h.isInGrace})")
-        }
-        // перекодирование - по настройке; прямой проброс по воздуху тоже разрешён: битрейт AA не регулируется, ГУ восстанавливается
-        // нашим IDR. Режим хоста не трогаем (без перекодирования он уже R720, его можно перекодировать), хост не пересоздаём:
-        // сервер AA одноразовый. Старый режим живого хоста с кропом (WIDE*, R1024) в passthrough живёт только с SPS-кропом (h529):
-        // если область масштабируется (WIDE_976, своё с растяжением) - перекодирование.
-        val hostMode = h.core.videoMode
-        val transcode = aaPrefs.transcode || (hostMode.needsTranscode && !hostMode.spsCropable)
-        if (h.core.transcodeEnabled != transcode) {
-            AppLog.i("BRIDGE видео: ${if (transcode) "перекодирование включаю принудительно (режим хоста ${h.core.videoMode.label})" else "возвращаю passthrough по настройке"}")
-            h.core.transcodeEnabled = transcode
-        }
-        if (!transcode && transport.caps == TransportCaps.TCP6) AppLog.i("BRIDGE видео: воздух, прямой проброс${if (aaPrefs.ownIdr) " со своим IDR" else ""} (битрейт не регулируется)")
-        // свой IDR только в passthrough: при перекодировании его нет; выключается галкой для разработчиков
-        val spliceMs = if (transcode || !aaPrefs.ownIdr) 0L else IDR_SPLICE_MS
-        if (h.core.spliceMs != spliceMs) {
-            AppLog.i("BRIDGE свой IDR в passthrough: ${if (spliceMs > 0) "раз в $spliceMs мс" else if (transcode) "выключен (перекодирование)" else "выключен в настройках для разработчиков"}")
-            h.core.spliceMs = spliceMs
-        }
-        h.core.carVwId = aaPrefs.carPreset == CarPreset.VW_ID_UNYX
-        h.core.videoLimitedRange = DexPrefs(this).effectiveLimitedRange(aaPrefs.carPreset)
-        h.core.crvDesktopPacing = aaPrefs.carPreset?.settings?.crvDesktopPacing == true
-        h.core.phoneAssistant = null   // режим AA: кнопка голоса идёт в AA
-        DesktopKeys.voiceStatus = null
-        acquireSessionWakeLocks()
-        CarLifeState.running = true
-        stopRequested = false
-
-        val sref = arrayOfNulls<CarLifeSession>(1)
-        val s = CarLifeSession(transport, cfg, h.core, PhoneThermal(this), PhoneCalls(this, aaPrefs.callsToHu), onHuSize = { w, hh -> aaPrefs.saveHuSize(w, hh) }) { reason -> main.post { onSessionClosed(sref[0]!!, reason) } }
-        sref[0] = s
-        session = s
-        s.start()
-        h.onUsbSessionStarted()
+        // D-STREAM: only the independent display source is permitted.
+        if (desktopNotActivated(transport)) return
+        reconcileHostMode(BridgeMode.DESKTOP)
+        sessionMode = BridgeMode.DESKTOP
+        DexState.desktopSession = true
+        startDesktopSession(transport)
     }
 
     /**
@@ -1411,16 +1336,7 @@ class BridgeService : Service() {
             core.railToggle = { hide -> DesktopKeys.rail?.setHidden(hide) }
             DesktopNavHints.target = core   // подсказки навигатора рабочего стола (свой хост Car App, теневая AA) в MetaRelay
             com.yegorkapomidorka.headswap.dex.DesktopMediaMeta.start(this, core)   // трек плеера телефона на приборку (h1054)
-            // в машине adb нет: стартуем вместе с рабочим столом; у навигатора выключены подсказки на приборке - AA не трогаем (h800).
-            // Действующий навигатор как у лаунчера: сохранённый, пока установлен, иначе первый известный (LauncherModel.init
-            // зовётся один раз на процесс - на вторую сессию рабочего стола его applyShadowNav не придёт)
-            val lp = com.yegorkapomidorka.headswap.launcher.LauncherPrefs(this)
-            val pick = com.yegorkapomidorka.headswap.launcher.NavigatorPick
-            val arabic = AppLocale.usesGlobalApps(this)
-            val chinese = AppLocale.usesChineseApps(this)
-            val installed = pick.known(arabic, chinese).filterTo(HashSet()) { packageManager.getLaunchIntentForPackage(it) != null }
-            if (pick.shadowWanted(aaPrefs.metaNavi, pick.effective(lp.navigator, installed, arabic, chinese), lp::navHints)) AaShadowNav.start(this)
-            else if (aaPrefs.metaNavi) AppLog.i("SHADOWNAV не стартую: у навигатора выключены подсказки на приборке", false)
+            // Navigation metadata must come from independent sources, never AA.
             core.mediaChunkProvider = { aaPrefs.mediaChunk }   // в DESKTOP тоже: иначе настройки пакета/частоты музыки не действуют
             core.musicRateProvider = { aaPrefs.musicRate }
             core.voiceChunkProvider = { aaPrefs.voiceChunk }
@@ -1573,83 +1489,6 @@ class BridgeService : Service() {
     private fun applyVideoTime(aaPrefs: AaPrefs) {
         CarLifeSession.VIDEO_TIME_MS = aaPrefs.videoTimeMs
         AppLog.i("видео: time пакета в ${if (CarLifeSession.VIDEO_TIME_MS) "мс" else "секундах"}")
-    }
-
-    private fun createHost(aaPrefs: AaPrefs, chosen: VideoGeometry, mode: VideoGeometry, densityOverride: Int, previous: BridgeHost?): BridgeHost? {
-        return try {
-            AaShadowNav.stop()      // ПРОБНИК: одноразовый сервер 5277 нужен самому мосту AA
-            val loaded = AaCreds.load(this, aaPrefs.certSet)
-            AaState.setupError = null
-            AaState.reset()
-            AaState.cert = loaded.creds.certSet + if (loaded.error != null) " (ОТКАТ с ${loaded.requested})" else ""
-            AaState.status = "мост: старт"
-            val log = { line: String, ui: Boolean -> AppLog.i(line, ui) }
-            val core = AaBridgeCore(
-                log,
-                clockUs = { SystemClock.elapsedRealtimeNanos() / 1_000 },
-                connectingText = getString(R.string.aa_ph_connecting),
-                waitingText = getString(R.string.aa_ph_wait_frame),
-                disconnectedText = getString(R.string.aa_ph_lost),
-                startServerText = getString(R.string.aa_ph_start_server),
-            )
-            core.micModeProvider = { aaPrefs.micMode }
-            val audio = getSystemService(AudioManager::class.java)
-            core.phoneCallProvider = {
-                when (audio?.mode) {
-                    AudioManager.MODE_RINGTONE -> PhoneCall.RINGING
-                    AudioManager.MODE_IN_CALL -> PhoneCall.ACTIVE
-                    else -> PhoneCall.IDLE                  // IN_COMMUNICATION не берём: так же выглядит голос ассистента
-                }
-            }
-            core.musicRateProvider = { aaPrefs.musicRate }
-            core.mediaChunkProvider = { aaPrefs.mediaChunk }
-            core.voiceChunkProvider = { aaPrefs.voiceChunk }
-            core.ttsPrerollProvider = { aaPrefs.ttsPreroll }
-            core.navChannelProvider = { aaPrefs.navChannel }
-            core.touchDecimationProvider = { aaPrefs.touchDecimation }
-            core.dupDownFilterProvider = { aaPrefs.dupDownFilter }
-            core.phoneMic = PhoneMicCapture(applicationContext)
-            core.usbAudioEnabled = aaPrefs.usbAudio
-            EqLive.settings = aaPrefs.eq
-            core.transcodeEnabled = aaPrefs.transcode
-            core.refDecoderFactory = { sink -> RefDecoder(sink) { AppLog.i(it, false) } }
-            core.videoMode = mode
-            core.densityOverride = densityOverride
-            // h529: поля справа/снизу только для SPS-кропа в прямом проброске; транскодер режет центр
-            val bottom = !aaPrefs.transcode && mode.spsCropable
-            core.marginsAtBottom = bottom
-            if (bottom) AppLog.i("BRIDGE SPS-кроп: поля ${mode.marginW} px справа и ${mode.marginH} px снизу (ui_config.margins), интерфейс в левом верхнем углу")
-            core.expectFeatureConfig = true
-            if (chosen != mode) AppLog.i("BRIDGE видео-режим ${chosen.label} недоступен без перекодирования, использую ${mode.label}")
-            // аудио-синки (MEDIA/SPEECH) объявляются в момент запроса телефона, когда уже известно решение по звуку
-            val conn = AaConnector(
-                core, loaded.creds, log,
-                options = { AapOptions(sdProvider = { mode.sdOptions(fullAudio = core.audioViaUsb, densityOverride = densityOverride, carMake = aaPrefs.carMake, marginsAtBottom = bottom) }) },
-            )
-            AppLog.i("BRIDGE звук по USB: ${if (aaPrefs.usbAudio) "включён (решение по FEATURE_CONFIG ГУ)" else "выключен в UI"}")
-            AppLog.i("BRIDGE: AA cert=${loaded.creds.certSet}, grace=${BridgeHost.GRACE_MS} мс")
-            val ref = arrayOfNulls<BridgeHost>(1)
-            val h = BridgeHost(core, conn, scheduler, log, previous = previous, onTornDown = {
-                main.post {
-                    core.dispose()      // режим AA ядро не переиспользует: новый хост = новое ядро
-                    if (host === ref[0]) host = null
-                    AppLog.i("BRIDGE: AA закрыта полностью")
-                    if (session == null && host == null && !linkWaiting && !wifiBMode && !usbToAirPending && dongle == null && !boxOn) finish()
-                }
-            })
-            ref[0] = h
-            h
-        } catch (e: AaCertsMissingException) {
-            AppLog.e("BRIDGE не стартовал: нет сертификата head unit", e)
-            AaState.setupError = e.message
-            AaState.status = "ошибка: нет сертификата"
-            null
-        } catch (e: Throwable) {
-            AppLog.e("BRIDGE не стартовал (сертификаты AA)", e)
-            AaState.setupError = getString(R.string.svc_bridge_failed, "${e.javaClass.simpleName}: ${e.message}")
-            AaState.status = "ошибка: мост не стартовал"
-            null
-        }
     }
 
     /**
