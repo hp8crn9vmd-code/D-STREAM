@@ -19,3 +19,10 @@ Baseline: v1.0.0-lab (78db37f2cdbb9418f5a304d0d13d397cbfebeaf3). Preserve GPL-3.
 - All existing relevant regression tests run; no publication or merge before validation.
 - Follow-up: remove remaining AA-only production types, manifest queries, UI strings, protocol paths and test fixtures after extracting shared components. No production-complete claim from stage 1.
 - Vehicle functionality and independent display activation remain unverified. No change to CarLife authentication or existing release assets.
+
+## Stage 3 — transport isolation
+
+- Moved the AAP socket session, its options/statistics, and active loopback probe to JVM test sources. Shared display/input contracts remain in the main source set.
+- Removed the obsolete Android Auto certificate provisioning task from the Android app build. TLS fixtures remain test-only; no credential material is copied.
+- Stage 1 and stage 2 CI runs 47150146409 and 47150941702 passed. Stage 3 compilation and regression tests are pending.
+- Remaining scope: inspect and remove unused production TLS, metadata and settings adapters, references in launcher and UI, and separate useful shared protocol constants from legacy AA types. No field compatibility claim.
