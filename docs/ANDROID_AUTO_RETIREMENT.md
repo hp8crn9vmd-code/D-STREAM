@@ -66,3 +66,10 @@ Baseline: v1.0.0-lab (78db37f2cdbb9418f5a304d0d13d397cbfebeaf3). Preserve GPL-3.
 - Onboarding always uses independent display setup, even for legacy mode arguments. Existing onboarding regression tests now verify migration and absence of retired steps.
 - Removed obsolete external-box AA hint and AA diagnostic action. Legacy enum, historical diagnostic logic, unused step definitions and shared names remain for subsequent review. No change to CarLife authentication.
 - Stage 7b validation pending. No main merge or publication.
+
+## Stage 7c — shared contracts (part 1)
+
+- Stage 7b source job passed; build compiled but 1 of 1388 unit tests failed in run 47156733506. The assertion expected the obsolete Android Auto mode for a null onboarding entry. The independent-only contract requires DESKTOP instead. Corrected the assertion and added coverage of every stored mode and entry point; no tests removed.
+- Renamed AaVideoSink and AaPeer to DisplayVideoSink and DisplayInputPeer, moved production declarations into DisplayContracts.kt, and updated all source/test Kotlin references found in the stage 7b archive. Signatures and behavior unchanged.
+- Removed three unused AA action functions and preserved the transcode self-check. Expanded DEX audit from 13 to 15 types.
+- Stage 7c validation pending; other shared type names and legacy diagnostic state remain. No main merge or publication.
