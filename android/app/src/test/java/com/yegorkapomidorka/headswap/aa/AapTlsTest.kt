@@ -14,7 +14,15 @@ import java.io.InputStream
  */
 object TestAssets {
     val opener: (String) -> InputStream = { path ->
-        val f = listOf(File("src/main/assets/$path"), File("app/src/main/assets/$path")).firstOrNull { it.isFile }
+        // CI-generated synthetic credentials are only used by JVM tests, never APK assets.
+        val fixtureRoot = System.getenv("DSTREAM_TEST_TLS_DIR")
+        val f = if (fixtureRoot != null) {
+            File(fixtureRoot, path).also {
+                check(it.isFile) { "Missing generated TLS test fixture: $path" }
+            }
+        } else {
+            listOf(File("src/main/assets/$path"), File("app/src/main/assets/$path")).firstOrNull { it.isFile }
+        }
         Assume.assumeTrue("AA certs missing, see README", f != null)
         FileInputStream(f!!)
     }
