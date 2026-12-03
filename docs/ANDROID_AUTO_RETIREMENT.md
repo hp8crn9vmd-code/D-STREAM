@@ -50,3 +50,11 @@ Baseline: v1.0.0-lab (78db37f2cdbb9418f5a304d0d13d397cbfebeaf3). Preserve GPL-3.
 - Moved the legacy AAP metadata wire parser and maneuver mapping to test-only extensions, retaining shared media/navigation types, CarLife maneuver codes, glyph mapping and MetaRelay in production.
 - Legacy app catalog retained in test scope for historical regression coverage; not exposed as a production feature.
 - Stage 6 compilation and tests pending. Remaining: shared type names, old runtime state/UI diagnostics and references, and final APK audit. No main merge or publication.
+
+## Stage 7a — remove inactive runtime adapters
+
+- Stage 6 source/build jobs passed in run 47154914000.
+- Removed inert shadow navigation adapter and all production references in bridge, embedded navigation and launcher. Independent CarAppHost and embedded navigation remain intact.
+- Removed inactive server check adapter, its UI polling and manual check action. Preserved generic counters and regression tests. Legacy no-op call removed from test fixture.
+- Added APK DEX audit for 13 retired runtime type descriptors; the audit runs after full compilation and unit tests. This is targeted evidence, not proof of complete retirement.
+- Remaining stage 7 work: legacy onboarding/home state paths, shared naming and residual protocol-specific code. Stage 7a build pending; do not merge main.
