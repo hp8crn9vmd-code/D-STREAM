@@ -369,15 +369,23 @@ class LauncherLogicTest {
         assertFalse(u.update(-1, 5_000))
     }
 
+    @Test fun noIndependentHintsForGoogleWazeOrAmap() {
+        for (pkg in listOf(NavigatorPick.GOOGLE_MAPS, NavigatorPick.WAZE, NavigatorPick.AMAP, NavigatorPick.AMAP_AUTO)) {
+            assertTrue(pkg, NavigatorPick.noHints(pkg))
+        }
+        assertFalse(NavigatorPick.noHints(NavigatorPick.YANDEX_NAVI))
+        assertFalse(NavigatorPick.noHints(NavigatorPick.DGIS))
+    }
+
     @Test fun hintsDefaultOffForAll() {
         for (pkg in NavigatorPick.KNOWN) assertFalse(pkg, NavigatorPick.hintsDefault(pkg))
     }
 
-    @Test fun wazeWithoutHintsAndShadowAa() {
+    @Test fun googleAndWazeUseIndependentWindowWithoutHints() {
         assertTrue(NavigatorPick.noHints(NavigatorPick.WAZE))
-        assertFalse(NavigatorPick.noHints(NavigatorPick.GOOGLE_MAPS))
-        assertFalse(NavigatorPick.shadowWanted(true, NavigatorPick.WAZE) { true })
-        assertTrue(NavigatorPick.shadowWanted(true, NavigatorPick.GOOGLE_MAPS) { true })
+        assertTrue(NavigatorPick.noHints(NavigatorPick.GOOGLE_MAPS))
+        assertFalse(LegacyShadowPolicy.shadowWanted(true, NavigatorPick.WAZE) { true })
+        assertTrue(LegacyShadowPolicy.shadowWanted(true, NavigatorPick.GOOGLE_MAPS) { true })
     }
 
     @Test fun arabicNavigatorsGoogleAndWaze() {
@@ -417,7 +425,7 @@ class LauncherLogicTest {
         assertTrue(NavigatorPick.noHints(NavigatorPick.AMAP_AUTO))
         val nav = NavigatorPick.effective(NavigatorPick.AMAP, setOf(NavigatorPick.GOOGLE_MAPS, NavigatorPick.AMAP), arabic = true, chinese = true)
         assertEquals(NavigatorPick.AMAP, nav)
-        assertFalse(NavigatorPick.shadowWanted(true, nav) { true })
+        assertFalse(LegacyShadowPolicy.shadowWanted(true, nav) { true })
     }
 
     @Test fun navigatorTilesFitTwoRowsAndAreKnown() {
@@ -446,14 +454,14 @@ class LauncherLogicTest {
     @Test fun shadowAaFollowsNavigatorHints() {
         val hints = mapOf("com.google.android.apps.maps" to false, "ru.dublgis.dgismobile" to true)
         val of = { p: String -> hints[p] ?: true }
-        assertFalse(NavigatorPick.shadowWanted(true, "com.google.android.apps.maps", of))
-        assertTrue(NavigatorPick.shadowWanted(true, "com.google.android.apps.maps") { true })
-        assertFalse(NavigatorPick.shadowWanted(false, "com.google.android.apps.maps") { true })
+        assertFalse(LegacyShadowPolicy.shadowWanted(true, "com.google.android.apps.maps", of))
+        assertTrue(LegacyShadowPolicy.shadowWanted(true, "com.google.android.apps.maps") { true })
+        assertFalse(LegacyShadowPolicy.shadowWanted(false, "com.google.android.apps.maps") { true })
     }
 
     @Test fun shadowAaOnlyForGoogleMaps() {   // h1041: Яндекс и 2ГИС подсказки шлют через свой хост Car App
         for (pkg in listOf(NavigatorPick.YANDEX_NAVI, NavigatorPick.YANDEX_MAPS, NavigatorPick.DGIS, NavigatorPick.WAZE, null))
-            assertFalse(pkg.toString(), NavigatorPick.shadowWanted(true, pkg) { true })
+            assertFalse(pkg.toString(), LegacyShadowPolicy.shadowWanted(true, pkg) { true })
     }
 
     @Test fun needsPlusOnlyYandex() {
