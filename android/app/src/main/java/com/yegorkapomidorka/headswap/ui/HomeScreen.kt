@@ -1,7 +1,6 @@
 package com.yegorkapomidorka.headswap.ui
 
 import android.animation.ObjectAnimator
-import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -10,7 +9,6 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.TextView
 import com.yegorkapomidorka.headswap.AppTheme
 import com.yegorkapomidorka.headswap.CarLifeState
 import com.yegorkapomidorka.headswap.MainActivity
@@ -26,49 +24,52 @@ class HomeScreen(host: MainActivity) : Screen(host) {
     private var updKey: String? = null
     private val heroBox = ctx.vbox(14)
     private val stagesBox = ctx.vbox()
-    private val footer = ctx.vbox(4)
+    private val footer = ctx.vbox(8)
     private var lastDesk: DesktopHomeState? = null
-    /** Плашка «Свой лаунчер» справа от названия; видна только в режиме DESKTOP. */
-    private val modeChip: TextView = ctx.text(ctx.getString(R.string.bm_own_launcher), 12f, 600, ctx.clr(R.color.on2)).apply {
-        background = ctx.shape(ctx.clr(R.color.surf2), 8)
-        pad(ctx, 8, 3, 8, 3)
-        visibility = View.VISIBLE
-    }
     private var activation: PhoneActivationBlock? = null
     private val rings = ArrayList<ObjectAnimator>()
 
     init {
         val c = ctx
-        val header = c.hbox().apply {
-            // логотип, «Headswap» и шестерёнка не зеркалятся в RTL (Егор 07.11, по макету арабской версии)
-            layoutDirection = View.LAYOUT_DIRECTION_LTR
-            pad(c, 20, 8, 8, 0)
-            val chip = FrameLayout(c).apply {
-                background = c.shape(c.clr(R.color.pri), 10)
-                addView(c.icon(R.drawable.ic_logo, 22, c.clr(R.color.onpri)), FrameLayout.LayoutParams(c.dp(22), c.dp(22), Gravity.CENTER))
+        // Wordmark remains LTR; the rest follows the user's layout direction.
+        val header = c.hbox(12).apply {
+            pad(c, 20, 12, 12, 12)
+            minimumHeight = c.dp(72)
+            val mark = FrameLayout(c).apply {
+                background = c.glassSurface(12)
+                addView(c.icon(R.drawable.ic_logo, 22, c.clr(R.color.on)),
+                    FrameLayout.LayoutParams(c.dp(22), c.dp(22), Gravity.CENTER))
             }
-            addView(chip, lp(c.dp(32), c.dp(32)))
-            addView(c.text("D-STREAM", 22f, 600).apply { letterSpacing = -0.01f }, lp(WRAP, WRAP).margins(c, 10))
-            addView(modeChip, lp(WRAP, WRAP).margins(c, 8))
-            addView(View(c), lp(0, 1, 1f))
-            addView(c.iconButton(R.drawable.ic_settings, c.clr(R.color.on2), c.getString(R.string.home_settings)).apply {
+            addView(mark, lp(c.dp(40), c.dp(40)))
+            addView(c.vbox(3).apply {
+                addView(c.text("D-STREAM", 23f, 700).apply {
+                    layoutDirection = View.LAYOUT_DIRECTION_LTR
+                    textDirection = View.TEXT_DIRECTION_LTR
+                    textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+                    letterSpacing = 0.035f
+                })
+                addView(c.text(c.getString(R.string.bm_own_launcher), 12f, 400, c.clr(R.color.on2)))
+            }, lp(0, WRAP, 1f))
+            addView(c.iconButton(R.drawable.ic_settings, c.clr(R.color.on), c.getString(R.string.home_settings)).apply {
                 setOnClickListener { host.showSettings() }
             })
         }
-        root.addView(header, c.lpDp(MATCH, 64))
-
-        val body = c.vbox(12).apply { pad(c, 16, 8, 16, 8) }
+        root.setBackgroundColor(c.clr(R.color.bg))
+        root.addView(header, lp(MATCH, WRAP))
+        root.addView(c.divider())
+        val body = c.vbox(16).apply { pad(c, 20, 20, 20, 24) }
         body.addView(updBox, lp(MATCH, WRAP))
         body.addView(heroBox, lp(MATCH, WRAP))
-        body.addView(c.card(24).apply { pad(c, 0, 6, 0, 6); addView(stagesBox, lp(MATCH, WRAP)) }, lp(MATCH, WRAP))
+        body.addView(footer, lp(MATCH, WRAP))
+        body.addView(c.card(20).apply {
+            pad(c, 4, 8, 4, 8)
+            addView(stagesBox, lp(MATCH, WRAP))
+        }, lp(MATCH, WRAP))
         root.addView(ScrollView(c).apply {
             isFillViewport = true
             overScrollMode = View.OVER_SCROLL_NEVER
             addView(body, ViewGroup.LayoutParams(MATCH, WRAP))
         }, lp(MATCH, 0, 1f))
-
-        footer.pad(c, 16, 16, 16, 24)
-        root.addView(footer, lp(MATCH, WRAP))
     }
 
     override fun onShow() {
@@ -111,7 +112,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         }
         val row = c.hbox(14).apply {
             pad(c, 16, 10, 4, 10)
-            background = c.rippleBg(c.shape(c.clr(R.color.surf), 20), 20)
+            background = c.rippleBg(c.glassSurface(16), 16)
             isClickable = true
             setOnClickListener { Updater.start(host) }
         }
@@ -163,16 +164,15 @@ class HomeScreen(host: MainActivity) : Screen(host) {
     /** Герой-карточка: тон, значок в кружке, заголовок в одну строку, подзаголовок и необязательная строка [note]. */
     private fun renderHero(tone: Tone, icon: HeroIcon, title: String, sub: String, note: String?) {
         val c = ctx
-        val night = c.isNight
-        val (bgRes, fgRes, onFgRes, textRes) = when (tone) {
-            Tone.PRI -> listOf(R.color.pric, R.color.pri, R.color.onpri, if (night) R.color.on else R.color.acc)
-            Tone.OK -> listOf(R.color.okc, R.color.ok, R.color.onok, if (night) R.color.on else R.color.ok)
-            Tone.WARN -> listOf(R.color.warnc, R.color.warn, R.color.warnc, if (night) R.color.on else R.color.warn)
-            Tone.ERR -> listOf(R.color.errc, R.color.err, R.color.onerr, if (night) R.color.on else R.color.err)
-        }
+        val accent = c.clr(when (tone) {
+            Tone.PRI -> R.color.acc
+            Tone.OK -> R.color.ok
+            Tone.WARN -> R.color.warn
+            Tone.ERR -> R.color.err
+        })
         heroBox.removeAllViews()
-        heroBox.background = c.shape(c.clr(bgRes), 28)
-        heroBox.pad(c, 20, 20, 20, 20)
+        heroBox.background = c.glassSurface(24)
+        heroBox.pad(c, 22, 22, 22, 22)
         val iconRes = when (icon) {
             HeroIcon.POWER -> R.drawable.ic_power
             HeroIcon.PLUG -> R.drawable.ic_plug
@@ -183,21 +183,25 @@ class HomeScreen(host: MainActivity) : Screen(host) {
             HeroIcon.ALERT -> R.drawable.ic_alert
             HeroIcon.KEY -> R.drawable.ic_key
         }
-        // слева значок в кружке, справа заголовок в одну строку; подзаголовок ниже на всю ширину
         heroBox.addView(c.hbox(12).apply {
-            addView(FrameLayout(c).apply {
-                background = c.oval(c.clr(fgRes))
-                addView(c.icon(iconRes, 24, c.clr(onFgRes)), FrameLayout.LayoutParams(c.dp(24), c.dp(24), Gravity.CENTER))
-            }, lp(c.dp(44), c.dp(44)))
-            addView(c.text(title, 20f, 600, c.clr(textRes)).apply {
-                letterSpacing = -0.015f
-                lineHeight = c.dp(26)
-                maxLines = 1
-                ellipsize = TextUtils.TruncateAt.END
+            addView(View(c).apply {
+                background = c.shape(accent, 2)
+            }, lp(c.dp(4), c.dp(32)))
+            addView(c.text(title, 28f, 600).apply {
+                letterSpacing = -0.025f
+                // Do not truncate connection or error state, including translated text.
+                setLineSpacing(c.dp(3).toFloat(), 1f)
             }, lp(0, WRAP, 1f))
+            addView(FrameLayout(c).apply {
+                background = c.shape(c.clr(R.color.surf2), 12)
+                addView(c.icon(iconRes, 25, accent),
+                    FrameLayout.LayoutParams(c.dp(25), c.dp(25), Gravity.CENTER))
+            }, lp(c.dp(48), c.dp(48)))
         }, lp(MATCH, WRAP))
         heroBox.addView(c.vbox(6).apply {
-            addView(c.text(sub, 16f, 400).apply { lineHeight = c.dp(22) })
+            addView(c.text(sub, 16f, 400, c.clr(R.color.on2)).apply {
+                setLineSpacing(c.dp(3).toFloat(), 1f)
+            })
             note?.let { addView(c.text(it, 14f, 400, c.clr(R.color.on2))) }
         }, lp(MATCH, WRAP))
     }
@@ -205,21 +209,28 @@ class HomeScreen(host: MainActivity) : Screen(host) {
     private fun renderStages(stages: List<Pair<UiText, Pair<StageState, UiText>>>) {
         val c = ctx
         stagesBox.removeAllViews()
-        for ((label, sm) in stages) stagesBox.addView(stageRow(label.get(c), sm.first, sm.second.get(c)), c.lpDp(MATCH, 52))
+        for ((index, item) in stages.withIndex()) {
+            val (label, sm) = item
+            if (index > 0) stagesBox.addView(c.divider(), lp(MATCH, c.dp(1)).margins(c, 16, 0, 16, 0))
+            stagesBox.addView(stageRow(label.get(c), sm.first, sm.second.get(c)), lp(MATCH, WRAP))
+        }
     }
 
     private fun stageRow(label: String, state: StageState, meta: String): View {
         val c = ctx
-        val row = c.hbox(14).apply { pad(c, 20, 0, 20, 0) }
+        val row = c.hbox(12).apply { minimumHeight = c.dp(56); pad(c, 14, 12, 14, 12) }
         row.addView(stageIcon(state), lp(c.dp(28), c.dp(28)))
-        row.addView(c.text(label, 16f, 500, c.clr(if (state == StageState.PEND) R.color.on2 else R.color.on)), lp(0, WRAP, 1f))
+        
         val metaColor = when (state) {
             StageState.ERR -> R.color.err
             StageState.PAUSE -> R.color.warn
             StageState.TODO, StageState.ACTIVE -> R.color.acc
             else -> R.color.on2
         }
-        row.addView(c.text(meta, 14f, 500, c.clr(metaColor)))
+        row.addView(c.vbox(4).apply {
+            addView(c.text(label, 16f, 500, c.clr(R.color.on)))
+            addView(c.text(meta, 13f, 400, c.clr(metaColor)))
+        }, lp(0, WRAP, 1f))
         return row
     }
 
