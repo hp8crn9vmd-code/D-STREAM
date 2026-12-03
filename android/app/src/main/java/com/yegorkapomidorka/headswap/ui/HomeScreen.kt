@@ -1,13 +1,7 @@
 package com.yegorkapomidorka.headswap.ui
 
 import android.animation.ObjectAnimator
-import android.graphics.Typeface
-import android.os.Build
-import android.text.SpannableString
-import android.text.Spanned
 import android.text.TextUtils
-import android.text.style.StyleSpan
-import android.text.style.TypefaceSpan
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -21,14 +15,9 @@ import com.yegorkapomidorka.headswap.AppTheme
 import com.yegorkapomidorka.headswap.CarLifeState
 import com.yegorkapomidorka.headswap.MainActivity
 import com.yegorkapomidorka.headswap.R
-import com.yegorkapomidorka.headswap.aa.AaPrefs
-import com.yegorkapomidorka.headswap.aa.BridgeMode
 import com.yegorkapomidorka.headswap.update.Updater
 
-/**
- * Главный экран «Готов к поездке» (Main.dc.html): шесть состояний, этапы, кнопки; сверху плашка обновления.
- * В режиме «Свой лаунчер» тот же скелет с другими этапами, текстами и кнопками (DesktopHomeLogic).
- */
+/** D-STREAM independent display dashboard. */
 class HomeScreen(host: MainActivity) : Screen(host) {
     private val root = ctx.vbox()
     override val view: View get() = root
@@ -38,21 +27,15 @@ class HomeScreen(host: MainActivity) : Screen(host) {
     private val heroBox = ctx.vbox(14)
     private val stagesBox = ctx.vbox()
     private val footer = ctx.vbox(4)
-    private var lastState: HomeState? = null
     private var lastDesk: DesktopHomeState? = null
-    private var desktopMode = false
     /** Плашка «Свой лаунчер» справа от названия; видна только в режиме DESKTOP. */
     private val modeChip: TextView = ctx.text(ctx.getString(R.string.bm_own_launcher), 12f, 600, ctx.clr(R.color.on2)).apply {
         background = ctx.shape(ctx.clr(R.color.surf2), 8)
         pad(ctx, 8, 3, 8, 3)
-        visibility = View.GONE
+        visibility = View.VISIBLE
     }
     private var activation: PhoneActivationBlock? = null
-    private var lastWireless: String? = null
     private val rings = ArrayList<ObjectAnimator>()
-    private var graceLeftText: TextView? = null
-    private var graceFill: View? = null
-    private var graceRest: View? = null
 
     init {
         val c = ctx
@@ -89,30 +72,13 @@ class HomeScreen(host: MainActivity) : Screen(host) {
     }
 
     override fun onShow() {
-        lastState = null
         lastDesk = null
         updKey = null
-        syncMode()
-        // открыли экран: проверяем сервер ГУ короткой сессией (в режиме «Свой лаунчер» порт 5277 не нужен)
         tick()
-    }
-
-    /** Режим, который реально применяется (на Android ниже 13 «Свой лаунчер» - это Android Auto); плашка в шапке по нему. */
-    private fun syncMode() {
-        desktopMode = BridgeMode.effective(AaPrefs(ctx).bridgeMode, Build.VERSION.SDK_INT) == BridgeMode.DESKTOP
-        modeChip.visibility = if (desktopMode) View.VISIBLE else View.GONE
     }
 
     override fun onPermissionResult() {
         activation?.onPermissionResult()
-    }
-
-    /** Строка беспровода в карточке статуса: только когда режим включён и USB-сессии нет. */
-    private fun wirelessLine(): String? {
-        val w = CarLifeState.wireless
-        // во время беспроводной сессии строка повторяла бы подзаголовок; после обрыва нужна («жду машину снова»)
-        if (CarLifeState.wirelessSession) return null
-        return if (w != null) ctx.getString(R.string.home_wireless, w) else null
     }
 
     override fun onHide() {
@@ -122,26 +88,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
 
     override fun tick() {
         refreshUpdate()
-        val wasDesktop = desktopMode
-        syncMode()
-        if (desktopMode != wasDesktop) { lastState = null; lastDesk = null }
-        if (desktopMode) {
-            tickDesktop()
-            return
-        }
-        val st = HeadswapStatus.current(ctx)
-        val wl = wirelessLine()
-        if (st == lastState && wl == lastWireless) return
-        val prev = lastState
-        lastState = st
-        val wlSame = wl == lastWireless
-        lastWireless = wl
-        // меняется только обратный отсчёт: обновляем его, не пересобирая экран
-        if (wlSame && prev != null && st.copy(graceLeftS = prev.graceLeftS) == prev && st.phase == Phase.RECONNECTING) {
-            updateGrace(st)
-            return
-        }
-        render(st)
+        tickDesktop()
     }
 
     /** Плашка «Доступна версия X»: не во время подключения к машине; крестик прячет её до следующей версии. */
@@ -182,43 +129,6 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         updBox.addView(row, lp(MATCH, WRAP))
     }
 
-    private fun updateGrace(st: HomeState) {
-        graceLeftText?.text = ctx.getString(R.string.home_grace_left, st.graceLeftS)
-        val total = st.graceTotalS.coerceAtLeast(1)
-        val f = (st.graceLeftS.toFloat() / total).coerceIn(0f, 1f)
-        graceFill?.layoutParams = lp(0, MATCH, f.coerceAtLeast(0.001f))
-        graceRest?.layoutParams = lp(0, MATCH, (1f - f).coerceAtLeast(0.001f))
-        (graceFill?.parent as? View)?.requestLayout()
-    }
-
-    private fun render(st: HomeState) {
-        val c = ctx
-        onHide()
-        renderHero(st.tone, st.icon, st.title.get(c), st.sub.get(c), lastWireless)
-        if (st.showChain) heroBox.addView(chain(), lp(MATCH, WRAP))
-        if (st.phase == Phase.RECONNECTING) heroBox.addView(graceBlock(st), lp(MATCH, WRAP))
-
-        renderStages(st.stages)
-
-        footer.removeAllViews()
-        // сервер ГУ включает пользователь сам: и первый запуск, и после обрыва кнопка ведёт в настройки Android Auto
-        if (st.primary != null) {
-            footer.addView(c.primaryButton(c.getString(R.string.action_open_aa), R.drawable.ic_open).apply { setOnClickListener { Actions.startServerFromUi(c) } })
-        }
-        if (st.outline == OutlineAction.OPEN_AA) {
-            footer.addView(c.outlineButton(c.getString(R.string.home_btn_open_aa), R.drawable.ic_open).apply { setOnClickListener { Actions.openAaSettings(c) } })
-        }
-        if (st.logLink) {
-            // «Отправить лог» живёт внутри самодиагностики: на главном одна понятная вторая кнопка
-            footer.addView(c.tonalButton(c.getString(R.string.diag_home_btn)).apply { setOnClickListener { host.showDiag() } })
-        }
-        // настройки AA нужны не только для сервера ГУ: кнопка внизу в любом состоянии, если её уже нет (основная ведёт туда же)
-        if (st.primary == null && st.outline != OutlineAction.OPEN_AA) {
-            footer.addView(c.outlineButton(c.getString(R.string.home_btn_open_aa), R.drawable.ic_open).apply { setOnClickListener { Actions.openAaSettings(c) } })
-        }
-        if (st.phase == Phase.RECONNECTING) updateGrace(st)
-    }
-
     private fun tickDesktop() {
         val st = DesktopHomeStatus.current(ctx)
         if (st == lastDesk) return
@@ -226,7 +136,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         renderDesktop(st)
     }
 
-    /** «Свой лаунчер»: герой-карточка и этапы те же, что у Android Auto, кнопки внизу свои. */
+    /** Independent display status and available actions. */
     private fun renderDesktop(st: DesktopHomeState) {
         val c = ctx
         onHide()
@@ -296,67 +206,6 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         val c = ctx
         stagesBox.removeAllViews()
         for ((label, sm) in stages) stagesBox.addView(stageRow(label.get(c), sm.first, sm.second.get(c)), c.lpDp(MATCH, 52))
-    }
-
-    /** Как запустить сервер ГУ: три пронумерованных пункта на плашке surf (Main.dc.html, isOff). */
-    private fun chain(): View {
-        val c = ctx
-        val box = c.vbox().apply {
-            background = c.shape(c.clr(R.color.surf), 16)
-            pad(c, 0, 4, 0, 4)
-            contentDescription = c.getString(R.string.home_chain_label)
-        }
-        listOf(R.string.home_chain_1, R.string.home_chain_2, R.string.home_chain_3).forEachIndexed { i, res ->
-            if (i > 0) box.addView(c.divider())
-            box.addView(
-                c.hbox(12).apply {
-                    pad(c, 14, 12, 14, 12)
-                    addView(
-                        FrameLayout(c).apply {
-                            background = c.oval(c.clr(R.color.pri))
-                            addView(c.text("${i + 1}", 13f, 700, c.clr(R.color.onpri)), FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
-                        },
-                        lp(c.dp(24), c.dp(24)),
-                    )
-                    addView(c.text(boldText(res), 15f, 400).apply { lineHeight = c.dp(20) }, lp(0, WRAP, 1f))
-                },
-                lp(MATCH, WRAP),
-            )
-        }
-        return box
-    }
-
-    /** Строка ресурса с <b>: жирное рисуем шрифтом приложения (Golos 700), а не синтетическим BOLD. */
-    private fun boldText(res: Int): CharSequence {
-        val c = ctx
-        val out = SpannableString(c.getText(res))
-        for (sp in out.getSpans(0, out.length, StyleSpan::class.java)) {
-            if (sp.style == Typeface.BOLD) {
-                out.setSpan(TypefaceSpan(c.sans(700)), out.getSpanStart(sp), out.getSpanEnd(sp), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                out.removeSpan(sp)
-            }
-        }
-        return out
-    }
-
-    private fun graceBlock(st: HomeState): View {
-        val c = ctx
-        val box = c.vbox(8)
-        val bar = c.hbox().apply { background = c.shape(c.clr(R.color.surf), 4); clipToOutline = true }
-        val fill = View(c).apply { background = c.shape(c.clr(R.color.warn), 4) }
-        val rest = View(c)
-        bar.addView(fill, lp(0, MATCH, 1f))
-        bar.addView(rest, lp(0, MATCH, 0.001f))
-        graceFill = fill
-        graceRest = rest
-        box.addView(bar, c.lpDp(MATCH, 8))
-        val row = c.hbox()
-        row.addView(c.text(c.getString(R.string.home_grace_waiting), 14f, 400, c.clr(R.color.on2)), lp(0, WRAP, 1f))
-        val left = c.text(c.getString(R.string.home_grace_left, st.graceLeftS), 14f, 600)
-        graceLeftText = left
-        row.addView(left)
-        box.addView(row, lp(MATCH, WRAP))
-        return box
     }
 
     private fun stageRow(label: String, state: StageState, meta: String): View {
