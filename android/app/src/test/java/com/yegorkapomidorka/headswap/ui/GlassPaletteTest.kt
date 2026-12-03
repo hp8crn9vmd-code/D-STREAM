@@ -33,6 +33,13 @@ class GlassPaletteTest {
         assertEquals(black, glass.edge)
     }
 
+    @Test fun contrastIsSymmetricAndIdenticalColorsHaveUnitRatio() {
+        val first = color(0xFF172026)
+        val second = color(0xFFE0E8EB)
+        assertEquals(GlassPalette.contrast(first, second), GlassPalette.contrast(second, first), 1e-9)
+        assertEquals(1.0, GlassPalette.contrast(first, first), 1e-9)
+    }
+
     @Test fun blendClampsAndKeepsAlphaOpaque() {
         val black = color(0xFF000000)
         val white = color(0xFFFFFFFF)
