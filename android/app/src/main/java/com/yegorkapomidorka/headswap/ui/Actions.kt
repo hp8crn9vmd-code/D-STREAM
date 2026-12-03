@@ -72,26 +72,12 @@ object Actions {
     }
 
     /** Самопроверка сертификатов AA и TLS без сети: результат в лог и AaState.selftest. */
-    fun aaSelftest(ctx: Context) {
-        val app = ctx.applicationContext
-        Thread({ AaCreds.selfTest(app) }, "aa-selftest").start()
-    }
+    fun aaSelftest(ctx: Context) { AppLog.i("D-STREAM: Android Auto retired") }
 
     fun transcodeTest(ctx: Context, opts: String) = TranscodeSelfCheck.run(ctx, opts)
 
     /** Настройки Android Auto (сервер ГУ): HyperOS прячет их из системных настроек. */
-    fun openAaSettings(ctx: Context) {
-        try {
-            ctx.startActivity(
-                Intent().setComponent(ComponentName(AA_PACKAGE, AA_SETTINGS_ACTIVITY))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-            AppLog.i("открыты настройки Android Auto")
-        } catch (e: Exception) {
-            AppLog.e("не открыть настройки Android Auto", e)
-            Toast.makeText(ctx, AppLocale.wrap(ctx).getString(R.string.act_open_aa_failed, "${e.javaClass.simpleName}: ${e.message}"), Toast.LENGTH_LONG).show()
-        }
-    }
+    fun openAaSettings(ctx: Context) { AppLog.i("D-STREAM: Android Auto retired") }
 
     /**
      * Кнопка «Открыть Android Auto» на главном экране и в онбординге: сервер ГУ включает пользователь сам
