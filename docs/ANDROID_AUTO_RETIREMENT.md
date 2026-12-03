@@ -26,3 +26,11 @@ Baseline: v1.0.0-lab (78db37f2cdbb9418f5a304d0d13d397cbfebeaf3). Preserve GPL-3.
 - Removed the obsolete Android Auto certificate provisioning task from the Android app build. TLS fixtures remain test-only; no credential material is copied.
 - Stage 1 and stage 2 CI runs 47150146409 and 47150941702 passed. Stage 3 compilation and regression tests are pending.
 - Remaining scope: inspect and remove unused production TLS, metadata and settings adapters, references in launcher and UI, and separate useful shared protocol constants from legacy AA types. No field compatibility claim.
+
+## Stage 4 — TLS and framing isolation
+
+- Stage 3 CI run 47152059956 passed both jobs.
+- Production reference scan at stage 3 found AAP TLS types used by the obsolete credential loader, but no remaining live session consumer. The loader, its self-test and obsolete certificate-specific error mapping were removed.
+- AapTls and AapFraming relocated to JVM regression fixtures. Legacy permissive trust manager is test-only and is not an acceptable security pattern for new engines.
+- Generic setup error messages retained; CarLife authentication files unchanged. Shared AapMessages constants and AaPrefs still require separation; no complete retirement claim yet.
+- Stage 4 build and tests pending; do not merge to main until verified.
