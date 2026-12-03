@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="drive_apps_title">تطبيقات شاشة السيارة</string>
+    <string name="drive_apps_intro">اختر ثلاثة تطبيقات مثبتة على هاتفك. الخرائط والهاتف وGemini لها خانات ثابتة. تُحفظ التغييرات على هذا الهاتف.</string>
+    <string name="drive_apps_maps">خرائط Google</string>
+    <string name="drive_apps_phone">الهاتف</string>
+    <string name="drive_apps_gemini">Gemini</string>
+    <string name="drive_apps_custom">التطبيق %1$d</string>
+    <string name="drive_apps_choose">اختر تطبيقًا مثبتًا</string>
+    <string name="drive_apps_missing">غير متاح على هذا الهاتف</string>
+    <string name="drive_apps_voice_pending">إعداد المساعد الصوتي وتوافقه يحتاجان إلى التحقق</string>
+    <string name="drive_apps_count">%1$d من 3 تطبيقات مختارة متاحة</string>
+    <string name="drive_apps_done">تم</string>
+    <string name="drive_apps_clear">إلغاء الاختيار</string>
+</resources>
