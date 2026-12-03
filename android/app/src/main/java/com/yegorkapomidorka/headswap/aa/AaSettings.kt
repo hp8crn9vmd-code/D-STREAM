@@ -210,11 +210,6 @@ class AaPrefs(ctx: Context) {
         get() = sp.getBoolean("videoTimeMs", false)
         set(v) = sp.edit().putBoolean("videoTimeMs", v).apply()
 
-    /** Хоть раз установилась настоящая AA-сессия: сервер ГУ у пользователя работал (для «Сервер ГУ не отвечает», а не «Запустите сервер ГУ»). */
-    var serverWorked: Boolean
-        get() = sp.getBoolean("serverWorked", false)
-        set(v) = sp.edit().putBoolean("serverWorked", v).apply()
-
     /** Пресет эквалайзера (EqPreset.key); полосы и preamp хранятся отдельно, пресет — только подпись. */
     var eqPreset: EqPreset
         get() = EqPreset.parse(sp.getString("eqPreset", EqPreset.FLAT.key))
@@ -258,9 +253,6 @@ object AaState {
 
     /** Ошибка настройки, из-за которой мост не стартует (например, нет сертификата head unit); null = всё в порядке. */
     @Volatile var setupError: String? = null
-
-    /** Отказы сервера ГУ при настоящих подключениях моста: источник состояния «Сервер ГУ не отвечает» на главном экране. */
-    val serverFailures = ServerFailures()
 
     fun reset() {
         frames.set(0)
