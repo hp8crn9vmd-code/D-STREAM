@@ -200,7 +200,7 @@ class LauncherPrefs(private val context: Context) {
     fun setNavPlayerPos(pkg: String, pos: NavPlayerPlate.Pos) { prefs.edit().putString("nav_player_pos:$pkg", pos.save()).apply() }
 
     /** «Подсказки на приборке» навигатора [pkg]: машинная часть / теневая AA или окно как на телефоне ([NavigatorPick.hintsDefault]). */
-    fun navHints(pkg: String): Boolean = prefs.getBoolean("nav_hints:$pkg", NavigatorPick.hintsDefault(pkg))
+    fun navHints(pkg: String): Boolean = !NavigatorPick.noHints(pkg) && prefs.getBoolean("nav_hints:$pkg", NavigatorPick.hintsDefault(pkg))
     fun setNavHints(pkg: String, on: Boolean) { prefs.edit().putBoolean("nav_hints:$pkg", on).apply() }
 
     /** Пакет текущего музыкального плеера. */
