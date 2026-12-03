@@ -59,14 +59,14 @@ internal class EmbedSlot(val name: String) {
 
     // Только рабочий поток.
     var surface: Surface? = null
-    var handle = -1
+    @Volatile var handle = -1
     var token: Binder? = null
-    var leaseDisplay = -1
+    @Volatile var leaseDisplay = -1
     @Volatile var geomW = 0
     @Volatile var geomH = 0
     /** Плотность дочернего дисплея; geomW x geomH - его буфер, у карт больше окна (EmbedRenderPolicy). */
     var geomDpi = 0
-    var launchedKey: String? = null
+    @Volatile var launchedKey: String? = null
     var launchedAt = 0L
     var createdAt = 0L
     var attempts = 0
@@ -150,6 +150,22 @@ internal object EmbedHost {
     fun aliceDisplayId(): Int = if (alice.handle <= 0) 0 else runCatching { EmbeddedSessionRegistry.childDisplayId(uid, alice.handle) }.getOrDefault(0)
 
     fun navDisplayId(): Int = if (nav.handle <= 0) 0 else runCatching { EmbeddedSessionRegistry.childDisplayId(uid, nav.handle) }.getOrDefault(0)
+
+    /** Snapshot only a live, already-launched Maps child; registry checks active lease ownership.
+     * Never return the phone or an unrelated display, and never create a child for a voice request.
+     */
+    fun voiceNavTarget(parent: Int): VoiceNavigation.Target? {
+        val handle = nav.handle
+        val key = nav.wantKey ?: return null
+        if (handle <= 0 || nav.leaseDisplay != parent || nav.launchedKey != key ||
+            nav.status != EmbedStatus.READY || nav.lastState != TaskCheck.TOP ||
+            nav.carHost || key.substringBefore('/') != DriveProfile.MAPS_PACKAGE) return null
+        val child = runCatching { EmbeddedSessionRegistry.childDisplayId(uid, handle) }.getOrDefault(-1)
+        if (nav.handle != handle || nav.wantKey != key || nav.launchedKey != key ||
+            nav.leaseDisplay != parent || nav.status != EmbedStatus.READY ||
+            nav.lastState != TaskCheck.TOP || nav.carHost || DexState.displayId != parent) return null
+        return VoiceNavigation.Target(parent, nav.leaseDisplay, child, true, true).takeIf { it.eligible() }
+    }
 
     // --- вызовы с главного потока ---
 
