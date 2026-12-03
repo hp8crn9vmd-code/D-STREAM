@@ -179,20 +179,3 @@ class ServerFailures(private val now: () -> Long = { System.nanoTime() / 1_000_0
         const val START_HINT_HANGS = 2
     }
 }
-
-/**
- * Проба сервера ГУ: кнопка в «Для разработчиков» (Actions.checkServer) и автопроба при открытии главного экрана.
- * Мост перед подключением ждёт конца идущей пробы.
- */
-object AaServerCheck {
-    val autoRunning: Boolean? get() = null
-    val autoBusy: Boolean get() = false
-    fun wantAuto() {}
-    fun forgetAuto() {}
-    fun autoTick(ctx: Context) {}
-    fun start(ctx: Context, onDone: (ProbeResult, String?) -> Unit): ManualServerCheck.Refusal? {
-        onDone(ProbeResult.ERROR, "Android Auto retired")
-        return null
-    }
-    fun beforeBridgeConnect() {}
-}
