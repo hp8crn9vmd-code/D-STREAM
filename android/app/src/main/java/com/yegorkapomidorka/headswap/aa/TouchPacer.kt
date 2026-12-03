@@ -32,7 +32,7 @@ class TouchBurstPacer(
     fun onTouch(action: Int, x: Int, y: Int, px: Int, py: Int) = synchronized(lock) {
         val act = action and 0xFF
         val single = px == 0 && py == 0 && action ushr 8 == 0
-        if (act != AapMessages.TOUCH_MOVE || !single) {
+        if (act != SharedMediaInput.TOUCH_MOVE || !single) {
             flushLocked()
             resetBurstLocked()
             sink(action, x, y, px, py)
