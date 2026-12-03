@@ -38,7 +38,7 @@ class BridgeModeTest {
     }
 
     @Test fun keysAreUniqueAndRoundTrip() {
-        assertEquals(BridgeMode.values().size, BridgeMode.values().map { it.key }.toSet().size)
+        assertEquals(listOf("desktop"), BridgeMode.values().map { it.key })
         for (m in BridgeMode.values()) assertEquals(BridgeMode.DESKTOP, BridgeMode.parse(m.key))
     }
 
@@ -53,14 +53,14 @@ class BridgeModeTest {
     @Test fun effectiveModeNeverFallsBackToAndroidAuto() {
         for (sdk in listOf(0, 29, 31, 32)) {
             assertEquals(BridgeMode.DESKTOP, BridgeMode.effective(BridgeMode.DESKTOP, sdk))
-            assertEquals(BridgeMode.DESKTOP, BridgeMode.effective(BridgeMode.ANDROID_AUTO, sdk))
+            assertEquals(BridgeMode.DESKTOP, BridgeMode.effective(BridgeMode.parse("aa"), sdk))
         }
     }
 
     @Test fun effectiveModeOnSupportedAndroidIsAlwaysIndependent() {
         for (sdk in listOf(33, 34, 36, 37)) {
             assertEquals(BridgeMode.DESKTOP, BridgeMode.effective(BridgeMode.DESKTOP, sdk))
-            assertEquals(BridgeMode.DESKTOP, BridgeMode.effective(BridgeMode.ANDROID_AUTO, sdk))
+            assertEquals(BridgeMode.DESKTOP, BridgeMode.effective(BridgeMode.parse("aa"), sdk))
         }
     }
 
@@ -74,7 +74,10 @@ class BridgeModeTest {
         AaPrefs(context).bridgeMode = BridgeMode.DESKTOP
         assertEquals(BridgeMode.DESKTOP, AaPrefs(context).bridgeMode)
         assertEquals("desktop", context.values["bridgeMode"])
-        AaPrefs(context).bridgeMode = BridgeMode.ANDROID_AUTO
+        context.values["bridgeMode"] = "aa"
+        assertEquals(BridgeMode.DESKTOP, AaPrefs(context).bridgeMode)
+        AaPrefs(context).bridgeMode = AaPrefs(context).bridgeMode
+        assertEquals("desktop", context.values["bridgeMode"])
         assertEquals(BridgeMode.DESKTOP, AaPrefs(context).bridgeMode)
     }
 
