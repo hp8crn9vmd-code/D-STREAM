@@ -38,11 +38,15 @@ object VoiceCommandPolicy {
     private fun reject(reason: Reason) = Result.Rejected(reason)
     private fun fixed(ctx: Context, role: DriveProfile.Role): AppRef? =
         available(ctx).firstOrNull { it.role == role }?.ref
-    private fun matches(text: String, patterns: List<String>): String? {
+    // Match normalized words, but preserve original arguments (especially message content).
+    private fun matches(raw: String, patterns: List<String>): String? {
+        val words = Regex("\\S+").findAll(raw.trim()).toList()
+        val source = raw.trim()
         for (pattern in patterns) {
-            val prefix = normalize(pattern)
-            if (text == prefix) return ""
-            if (text.startsWith("$prefix ")) return text.substring(prefix.length + 1).trim()
+            val prefix = normalize(pattern).split(' ')
+            if (words.size < prefix.size) continue
+            if (words.take(prefix.size).map { normalize(it.value) } != prefix) continue
+            return source.substring(words[prefix.lastIndex].range.last + 1).trim()
         }
         return null
     }
@@ -55,26 +59,36 @@ object VoiceCommandPolicy {
         if (text in setOf("ارفع الصوت", "raise volume", "volume up")) return Result.Ready(Action.Volume(1))
         if (text in setOf("اخفض الصوت", "خفض الصوت", "lower volume", "volume down")) return Result.Ready(Action.Volume(-1))
 
-        matches(text, listOf("ابدأ رحلة إلى", "ابدا رحلة ل", "ابدأ رحلة الى", "خذني إلى", "navigate to"))?.let { dest ->
+        matches(raw, listOf("ابدأ رحلة إلى", "ابدا رحلة ل", "ابدأ رحلة الى", "خذني إلى", "navigate to"))?.let { dest ->
             if (dest.isBlank()) return reject(Reason.MISSING_ARGUMENT)
             if (fixed(ctx, DriveProfile.Role.MAPS) == null) return reject(Reason.NOT_AVAILABLE)
             return Result.Ready(Action.Navigate(dest))
         }
-        matches(text, listOf("اتصل ب", "اتصل", "call"))?.let { name ->
+        matches(raw, listOf("اتصل ب", "اتصل", "call"))?.let { name ->
             if (name.isBlank()) return reject(Reason.MISSING_ARGUMENT)
             if (fixed(ctx, DriveProfile.Role.PHONE) == null) return reject(Reason.NOT_AVAILABLE)
             return Result.Ready(Action.Call(name), confirmationRequired = true)
         }
 
-        // A complete message requires both a recipient and body, separated explicitly.
-        val message = Regex("^(?:ارسل واتساب ل|ارسل رسالة واتساب ل|whatsapp) (.+?) (?:نص الرسالة|message) (.+)$").matchEntire(text)
-        if (message != null) {
+        // Explicit body delimiter; preserve original body and recipient spelling.
+        val messageArgs = matches(raw, listOf("ارسل واتساب ل", "ارسل رسالة واتساب ل", "whatsapp"))
+        if (messageArgs != null) {
+            val words = Regex("\\S+").findAll(messageArgs).toList()
+            val delimiter = words.indices.firstOrNull { index ->
+                normalize(words[index].value) == "message" ||
+                    (normalize(words[index].value) == "نص" &&
+                        words.getOrNull(index + 1)?.let { normalize(it.value) } == "الرسالة")
+            } ?: return reject(Reason.MISSING_ARGUMENT)
+            val last = delimiter + if (normalize(words[delimiter].value) == "نص") 1 else 0
+            val recipient = messageArgs.substring(0, words[delimiter].range.first).trim()
+            val body = messageArgs.substring(words[last].range.last + 1).trim()
+            if (recipient.isBlank() || body.isBlank()) return reject(Reason.MISSING_ARGUMENT)
             val refs = available(ctx).mapNotNull { it.ref }.filter { it.pkg == WHATSAPP || it.pkg == WHATSAPP_BUSINESS }
             if (refs.isEmpty()) return reject(Reason.NOT_SELECTED)
             if (refs.size != 1) return reject(Reason.AMBIGUOUS)
-            return Result.Ready(Action.Message(refs.single(), message.groupValues[1], message.groupValues[2]), true)
+            return Result.Ready(Action.Message(refs.single(), recipient, body), true)
         }
-        matches(text, listOf("ابحث عن اغنية", "ابحث عن موسيقى", "search for song"))?.let { query ->
+        matches(raw, listOf("ابحث عن اغنية", "ابحث عن موسيقى", "search for song"))?.let { query ->
             if (query.isBlank()) return reject(Reason.MISSING_ARGUMENT)
             val choices = ctx.apps.filter { app ->
                 app.musicSearchSupported && available(ctx).any { it.ref == app.ref } &&
@@ -84,7 +98,8 @@ object VoiceCommandPolicy {
             if (choices.size != 1) return reject(Reason.AMBIGUOUS)
             return Result.Ready(Action.SearchMusic(choices.single().ref, query))
         }
-        matches(text, listOf("افتح", "open"))?.let { name ->
+        matches(raw, listOf("افتح", "open"))?.let { originalName ->
+            val name = normalize(originalName)
             if (name.isBlank()) return reject(Reason.MISSING_ARGUMENT)
             val role = when (name) {
                 "الخرائط", "خرائط جوجل", "google maps", "maps" -> DriveProfile.Role.MAPS
