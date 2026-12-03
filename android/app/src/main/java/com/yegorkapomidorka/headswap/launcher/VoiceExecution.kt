@@ -16,13 +16,16 @@ class VoiceExecution(private val port: Port) {
         fun context(): VoiceCommandPolicy.Context
         fun now(): Long
         fun lifecycle(effect: OneShotVoice.Effect)
+        fun wakeDetector(generation: Long, enabled: Boolean)
         fun confirm(id: Long, action: VoiceCommandPolicy.Action)
         fun dispatch(action: VoiceCommandPolicy.Action): Outcome
         fun outcome(id: Long, result: Outcome)
     }
 
     private val voice = OneShotVoice()
-    private data class Pending(val id: Long, val raw: String, val action: VoiceCommandPolicy.Action)
+    private data class Pending(val id: Long, val raw: String, val action: VoiceCommandPolicy.Action, val target: AppRef?)
+    private var generation = 0L
+    private var activeWake: Long? = null
     private var pending: Pending? = null
     val phase get() = voice.phase
 
@@ -32,13 +35,15 @@ class VoiceExecution(private val port: Port) {
         if (gates.allowed) consume(voice.tick(port.now()))
     }
 
-    fun wake(name: String) {
+    fun wake(generation: Long, name: String) {
         refresh()
+        if (activeWake != generation) return
         consume(voice.wake(name, port.now()))
     }
 
-    fun wakeWithCommand(name: String, text: String) {
+    fun wakeWithCommand(generation: Long, name: String, text: String) {
         refresh()
+        if (activeWake != generation) return
         consume(voice.wakeWithCommand(name, text, port.now()))
     }
 
@@ -67,6 +72,17 @@ class VoiceExecution(private val port: Port) {
     private fun consume(effects: List<OneShotVoice.Effect>) {
         for (effect in effects) {
             when (effect) {
+                OneShotVoice.Effect.StartWakeDetector -> {
+                    val token = ++generation
+                    activeWake = token
+                    port.wakeDetector(token, true)
+                }
+                OneShotVoice.Effect.StopWakeDetector -> {
+                    activeWake?.let { token ->
+                        activeWake = null
+                        port.wakeDetector(token, false)
+                    }
+                }
                 is OneShotVoice.Effect.Execute -> prepare(effect)
                 is OneShotVoice.Effect.CancelExecution -> {
                     if (pending?.id == effect.id) pending = null
@@ -83,13 +99,13 @@ class VoiceExecution(private val port: Port) {
             refresh()
             return
         }
-        val ready = runCatching { VoiceCommandPolicy.interpret(effect.command, port.context()) }.getOrNull()
-            as? VoiceCommandPolicy.Result.Ready
+        val context = runCatching { port.context() }.getOrNull()
+        val ready = context?.let { VoiceCommandPolicy.interpret(effect.command, it) } as? VoiceCommandPolicy.Result.Ready
         if (ready == null) {
             finish(effect.id, Outcome.REJECTED)
             return
         }
-        val item = Pending(effect.id, effect.command, ready.action)
+        val item = Pending(effect.id, effect.command, ready.action, target(ready.action, context))
         if (ready.confirmationRequired) {
             pending = item
             if (runCatching { port.confirm(item.id, item.action) }.isFailure) {
@@ -103,18 +119,28 @@ class VoiceExecution(private val port: Port) {
         refresh()
         if (voice.phase != OneShotVoice.Phase.EXECUTING || voice.sessionId != item.id) return
         // Reinterpret against the latest profile, installed apps and capabilities.
-        val current = runCatching { VoiceCommandPolicy.interpret(item.raw, port.context()) }.getOrNull()
-            as? VoiceCommandPolicy.Result.Ready
-        if (current?.action != item.action) {
+        val context = runCatching { port.context() }.getOrNull()
+        val current = context?.let { VoiceCommandPolicy.interpret(item.raw, it) } as? VoiceCommandPolicy.Result.Ready
+        if (current == null || current.action != item.action || target(current.action, context) != item.target) {
             finish(item.id, Outcome.REJECTED)
             return
         }
-        if (!port.gates().allowed) {
-            refresh()
-            return
-        }
+        refresh()
+        if (voice.phase != OneShotVoice.Phase.EXECUTING || voice.sessionId != item.id) return
         val outcome = runCatching { port.dispatch(item.action) }.getOrDefault(Outcome.FAILED)
         finish(item.id, outcome)
+    }
+
+    private fun target(action: VoiceCommandPolicy.Action, context: VoiceCommandPolicy.Context?): AppRef? {
+        val role = when (action) {
+            is VoiceCommandPolicy.Action.Navigate -> DriveProfile.Role.MAPS
+            is VoiceCommandPolicy.Action.Call -> DriveProfile.Role.PHONE
+            is VoiceCommandPolicy.Action.Open -> return action.ref
+            is VoiceCommandPolicy.Action.Message -> return action.ref
+            is VoiceCommandPolicy.Action.SearchMusic -> return action.ref
+            is VoiceCommandPolicy.Action.Volume -> return null
+        }
+        return context?.slots?.firstOrNull { it.role == role }?.ref
     }
 
     private fun finish(id: Long, outcome: Outcome) {
