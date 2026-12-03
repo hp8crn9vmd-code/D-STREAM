@@ -11,12 +11,15 @@ import com.yegorkapomidorka.headswap.MainActivity
 import com.yegorkapomidorka.headswap.R
 import com.yegorkapomidorka.headswap.desktop.DesktopAppCatalog
 import com.yegorkapomidorka.headswap.launcher.AppRef
+import com.yegorkapomidorka.headswap.launcher.AndroidGeminiSetup
+import com.yegorkapomidorka.headswap.launcher.GeminiReadiness
 import com.yegorkapomidorka.headswap.launcher.DriveProfile
 import com.yegorkapomidorka.headswap.launcher.LauncherPrefs
 
 /** Selection belongs to the phone settings, never an unrestricted car-side app picker. */
 class DriveProfileScreen(host: MainActivity) : Screen(host) {
     private val prefs = LauncherPrefs(ctx)
+    private val geminiSetup = AndroidGeminiSetup(ctx)
     private val body = ctx.vbox(12).apply { pad(ctx, 20, 12, 20, 24) }
     override val view: View = scaffold(ctx, ctx.getString(R.string.drive_apps_title), { host.back() }, body)
     private var catalog = emptyList<DesktopAppCatalog.Entry>()
@@ -59,12 +62,13 @@ class DriveProfileScreen(host: MainActivity) : Screen(host) {
         body.removeAllViews()
         body.addView(c.text(c.getString(R.string.drive_apps_intro), 15f, 400, c.clr(R.color.on2)))
         val slots = DriveProfile.slots(selection(), refs(), c.packageName, dialer, false)
+        val geminiEvidence = geminiSetup.evidence()
         val group = c.card(20)
         for ((index, slot) in slots.withIndex()) {
             if (index > 0) group.addView(c.divider())
             val entry = catalog.firstOrNull { it.key == slot.ref?.key }
             val summary = when (slot.role) {
-                DriveProfile.Role.GEMINI -> c.getString(R.string.drive_apps_voice_pending)
+                DriveProfile.Role.GEMINI -> c.getString(geminiStatusText(geminiEvidence.status))
                 else -> when (slot.availability) {
                     DriveProfile.Availability.AVAILABLE -> entry?.label.orEmpty()
                     DriveProfile.Availability.NOT_SELECTED -> c.getString(R.string.drive_apps_choose)
@@ -93,8 +97,7 @@ class DriveProfileScreen(host: MainActivity) : Screen(host) {
                     isClickable = true
                     isFocusable = true
                     setOnClickListener {
-                        runCatching { host.startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }
-                            .onFailure { Toast.makeText(c, R.string.drive_apps_voice_pending, Toast.LENGTH_LONG).show() }
+                        showGeminiSetup()
                     }
                 }
             }
@@ -104,6 +107,36 @@ class DriveProfileScreen(host: MainActivity) : Screen(host) {
         val count = slots.subList(2, 5).count { it.availability == DriveProfile.Availability.AVAILABLE }
         body.addView(c.text(c.getString(R.string.drive_apps_count, count), 14f, 500, c.clr(R.color.on2)))
         body.addView(c.primaryButton(c.getString(R.string.drive_apps_done)).apply { setOnClickListener { host.back() } })
+    }
+
+    private fun geminiStatusText(status: GeminiReadiness.Status): Int = when (status) {
+        GeminiReadiness.Status.GOOGLE_SERVICE_ACTIVE -> R.string.dstream_gemini_google_active
+        GeminiReadiness.Status.OTHER_SERVICE_ACTIVE -> R.string.dstream_gemini_other_active
+        GeminiReadiness.Status.NOT_OBSERVED -> R.string.dstream_gemini_not_observed
+        GeminiReadiness.Status.CHECK_FAILED -> R.string.dstream_gemini_check_failed
+    }
+
+    private fun showGeminiSetup() {
+        val evidence = geminiSetup.evidence()
+        dialog?.dismiss()
+        val builder = AlertDialog.Builder(host)
+            .setTitle(R.string.drive_apps_gemini)
+            .setMessage(ctx.getString(geminiStatusText(evidence.status)) + "\n\n" +
+                ctx.getString(R.string.dstream_gemini_setup_explanation))
+            .setPositiveButton(R.string.dstream_gemini_default_settings) { _,_ ->
+                runCatching { host.startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }
+                    .onFailure { Toast.makeText(ctx,R.string.dstream_gemini_check_failed,Toast.LENGTH_LONG).show() }
+            }
+            .setNegativeButton(android.R.string.cancel,null)
+        if (evidence.geminiLaunchAvailable) {
+            builder.setNeutralButton(R.string.dstream_gemini_open) { _,_ ->
+                val intent = geminiSetup.launchIntent()
+                if (intent == null || runCatching { host.startActivity(intent) }.isFailure)
+                    Toast.makeText(ctx,R.string.dstream_gemini_check_failed,Toast.LENGTH_LONG).show()
+            }
+        }
+        dialog = builder.create()
+        dialog?.show()
     }
 
     private fun choose(index: Int) {
