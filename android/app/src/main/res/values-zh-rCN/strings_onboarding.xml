@@ -39,7 +39,7 @@
         <item>开启蓝牙</item>
         <item>连接车机</item>
     </string-array>
-    <string name="step_bluetooth_hint">通话需要用到：在 Android Auto 中，通话只能通过蓝牙进行。</string>
+    <string name="step_bluetooth_hint">用于蓝牙通话和兼容的连接功能。</string>
     <string name="step_bluetooth_primary">打开蓝牙</string>
     <string name="step_bluetooth_short">用于通话的蓝牙</string>
 
@@ -48,7 +48,7 @@
         <item>点按“打开位置信息设置”</item>
         <item>打开“使用位置信息”开关</item>
     </string-array>
-    <string name="step_location_hint">否则 Android Auto 中的 Google 地图和其他地图应用会提示“需要位置信息权限”。</string>
+    <string name="step_location_hint">允许导航应用在需要时访问位置信息。</string>
     <string name="step_location_primary">打开位置信息设置</string>
     <string name="step_location_short">地图所需的位置信息</string>
 
