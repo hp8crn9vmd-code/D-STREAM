@@ -37,6 +37,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle.kts
+            android/gradle/wrapper/gradle-wrapper.properties
       - name: Install required SDK using runner command-line tools
         shell: bash
         run: |
@@ -70,7 +74,18 @@ jobs:
           printf 'DSTREAM_TEST_TLS_DIR=%s\n' "$fixture_root" >> "$GITHUB_ENV"
       - name: Build and test
         working-directory: android
-        run: bash ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Retry dependency resolution only, not failing application tests.
+          for attempt in 1 2 3; do
+            if bash ./gradlew --no-daemon :app:help; then
+              break
+            fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep $((attempt * 5))
+          done
+          bash ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest
       - uses: actions/upload-artifact@v4
         if: always()
         with:
