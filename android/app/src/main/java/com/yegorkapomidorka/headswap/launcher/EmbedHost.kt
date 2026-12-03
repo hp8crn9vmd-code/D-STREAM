@@ -202,7 +202,8 @@ internal object EmbedHost {
         if (!runCatching { matches() && allowed() }.getOrDefault(false)) return false
         return worker.post {
             runCatching {
-                if (SystemClock.elapsedRealtime() > deadline || !matches() || !allowed()) return@post
+                if (SystemClock.elapsedRealtime() > deadline || !matches() || !allowed() ||
+                    SystemClock.elapsedRealtime() > deadline || !matches()) return@post
                 if (code == null) EmbeddedSessionRegistry.back(uid, window.lease)
                 else EmbeddedSessionRegistry.key(uid, window.lease, code)
             }
