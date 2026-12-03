@@ -58,3 +58,11 @@ Baseline: v1.0.0-lab (78db37f2cdbb9418f5a304d0d13d397cbfebeaf3). Preserve GPL-3.
 - Removed inactive server check adapter, its UI polling and manual check action. Preserved generic counters and regression tests. Legacy no-op call removed from test fixture.
 - Added APK DEX audit for 13 retired runtime type descriptors; the audit runs after full compilation and unit tests. This is targeted evidence, not proof of complete retirement.
 - Remaining stage 7 work: legacy onboarding/home state paths, shared naming and residual protocol-specific code. Stage 7a build pending; do not merge main.
+
+## Stage 7b — independent onboarding and dashboard
+
+- Stage 7a CI run 47155700046 passed source and build jobs. Actual APK scan: 17 DEX files, 13 retired type descriptors absent.
+- Removed unreachable AA dashboard renderer, startup instructions and related UI state, retaining independent display status, activation, diagnostics and update display.
+- Onboarding always uses independent display setup, even for legacy mode arguments. Existing onboarding regression tests now verify migration and absence of retired steps.
+- Removed obsolete external-box AA hint and AA diagnostic action. Legacy enum, historical diagnostic logic, unused step definitions and shared names remain for subsequent review. No change to CarLife authentication.
+- Stage 7b validation pending. No main merge or publication.
