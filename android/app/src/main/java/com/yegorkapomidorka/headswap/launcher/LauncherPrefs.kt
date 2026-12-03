@@ -44,6 +44,22 @@ enum class RailStyle {
 class LauncherPrefs(private val context: Context) {
     private val prefs = context.getSharedPreferences("headswap_launcher", Context.MODE_PRIVATE)
 
+    /** Requested local voice mode; never implies a validated model or microphone grant. */
+    var voiceOptIn: Boolean
+        get() = prefs.getBoolean("dstream_voice_opt_in_v1", false)
+        set(value) { prefs.edit().putBoolean("dstream_voice_opt_in_v1", value).apply() }
+
+    internal fun observeVoiceOptIn(listener: android.content.SharedPreferences.OnSharedPreferenceChangeListener) {
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+    }
+
+    internal fun removeVoiceOptInObserver(listener: android.content.SharedPreferences.OnSharedPreferenceChangeListener) {
+        prefs.unregisterOnSharedPreferenceChangeListener(listener)
+    }
+
+    internal companion object { const val VOICE_OPT_IN_KEY = "dstream_voice_opt_in_v1" }
+
+
     // Separate versioned profile; existing favorites are preserved until migration is explicit.
     var driveProfile: DriveProfile.Selection
         get() = DriveProfile.decode(prefs.getString("drive_profile_v1", null))
