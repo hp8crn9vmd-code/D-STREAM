@@ -1,4 +1,10 @@
-# Headswap — Android Auto on CarLife head units
+# D-STREAM — 1.0.0
+
+Independent Android project derived from [HeadSwap](https://github.com/YegorkaPomidorka/headswap) (GPL-3.0; original authors credited below and in the original source). This initial development version changes application branding, version, application ID and the update repository. It is not a published or tested APK release. Upstream compatibility claims below describe the original project, not verified D-STREAM results.
+
+## Original upstream documentation (retained for attribution and engineering reference)
+
+### Headswap — Android Auto on CarLife head units
 
 **English.** Headswap is an Android app that runs Android Auto on head units that only support Baidu CarLife 2.0 over USB (common on Chinese-market cars). The phone talks to Android Auto's "head unit server" on 127.0.0.1:5277 as if it were a head unit, re-encodes the 1280x720 video, and presents itself to the car as a CarLife phone over USB (AOA). Touch is mapped 1:1, audio and microphone go over USB. No dongles. Verified on a 2024 Honda Vezel. Unofficial, not affiliated with Google, Baidu or Honda. GPL-3.0.
 
