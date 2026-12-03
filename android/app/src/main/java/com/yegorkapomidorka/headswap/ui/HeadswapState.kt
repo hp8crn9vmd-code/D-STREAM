@@ -6,7 +6,6 @@ import android.os.SystemClock
 import com.yegorkapomidorka.headswap.CarLifeState
 import com.yegorkapomidorka.headswap.R
 import com.yegorkapomidorka.headswap.aa.AaPrefs
-import com.yegorkapomidorka.headswap.aa.AaServerCheck
 import com.yegorkapomidorka.headswap.aa.AaState
 
 /** Сводка состояния для главного экрана и уведомления. Чистая логика без Android: считается из Inputs. */
@@ -266,7 +265,7 @@ object HeadswapStatus {
     /** Пользователь нажал «Открыть Android Auto» (идёт включать сервер ГУ): снимаем «Машина отключена». Запущен ли сервер, скажет проба при возврате на экран. */
     fun markServerRequested() {
         ended = false
-        AaServerCheck.forgetAuto()
+
     }
 
     fun inputs(ctx: Context): Inputs {
@@ -280,7 +279,7 @@ object HeadswapStatus {
             ended = false
             sawConnected = false
             connectedSince = 0
-            AaServerCheck.forgetAuto()      // после поездки сервер мог упасть: итог пробы до неё больше не верен
+
         }
         if (connectedNow || reconnectingNow) sawConnected = true
         if (connectedNow) {
@@ -312,8 +311,8 @@ object HeadswapStatus {
             bridgeRunning = running,
             aaStatus = st,
             protocolKnown = CarLifeState.protocol != "-",
-            serverRunning = AaServerCheck.autoRunning,
-            serverChecking = AaServerCheck.autoBusy,
+            serverRunning = null,
+            serverChecking = false,
             ended = ended,
             graceLeftS = left,
             graceTotalS = graceTotalS,
