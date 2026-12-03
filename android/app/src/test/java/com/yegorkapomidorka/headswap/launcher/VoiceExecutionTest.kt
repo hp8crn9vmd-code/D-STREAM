@@ -1,0 +1,127 @@
+package com.yegorkapomidorka.headswap.launcher
+
+import org.junit.Assert.*
+import org.junit.Test
+import com.yegorkapomidorka.headswap.launcher.VoiceExecution.Outcome
+import com.yegorkapomidorka.headswap.launcher.VoiceCommandPolicy.Action
+
+class VoiceExecutionTest {
+    private val maps = AppRef(DriveProfile.MAPS_PACKAGE,"Maps")
+    private val phone = AppRef("phone.default","Dialer")
+    private val whatsapp = AppRef("com.whatsapp","Main")
+    private fun context(dialer: AppRef = phone, selected: AppRef? = whatsapp): VoiceCommandPolicy.Context =
+        VoiceCommandPolicy.Context(
+            DriveProfile.slots(DriveProfile.Selection(listOf(selected,null,null)),
+                listOf(maps,dialer,whatsapp),"com.dstream",dialer.pkg,false),
+            listOf(VoiceCommandPolicy.App(whatsapp,"WhatsApp"))
+        )
+
+    private inner class Fake : VoiceExecution.Port {
+        var state = VoiceExecution.Gates(true,true,true)
+        var profile = context()
+        var time = 0L
+        var active: Long? = null
+        var request: Pair<Long,Action>? = null
+        val actions = mutableListOf<Action>()
+        val results = mutableListOf<Pair<Long,Outcome>>()
+        val trace = mutableListOf<String>()
+        var failure = false
+        override fun gates() = state
+        override fun context() = profile
+        override fun now() = time
+        override fun lifecycle(effect: OneShotVoice.Effect) { trace.add(effect.javaClass.simpleName) }
+        override fun wakeDetector(generation: Long, enabled: Boolean) {
+            active = if (enabled) generation else null
+            trace.add(if (enabled) "wake-on" else "wake-off")
+        }
+        override fun confirm(id: Long, action: Action) { request = id to action }
+        override fun dispatch(action: Action): Outcome {
+            trace.add("dispatch")
+            if (failure) error("dispatch failed")
+            actions.add(action)
+            return Outcome.SUBMITTED
+        }
+        override fun outcome(id: Long, result: Outcome) { results.add(id to result) }
+    }
+
+    @Test fun oneActionAndStaleWakeGenerationCannotRepeat() {
+        val p = Fake(); val v = VoiceExecution(p); v.refresh()
+        val token = p.active!!
+        v.wakeWithCommand(token,"جوجل","افتح الخرائط")
+        assertEquals(listOf(Action.Open(maps)),p.actions)
+        assertEquals(listOf("wake-on","wake-off","dispatch","wake-on"),p.trace)
+        assertEquals(1L to Outcome.SUBMITTED,p.results.single())
+        assertNotEquals(token,p.active)
+        v.wakeWithCommand(token,"جوجل","افتح الخرائط")
+        assertEquals(1,p.actions.size)
+        v.wakeWithCommand(p.active!!,"جيمني","ارفع الصوت")
+        assertEquals(2,p.actions.size)
+    }
+
+    @Test fun captureStopsBeforeDispatchAndOnlyOneRecognitionAccepted() {
+        val p = Fake(); val v = VoiceExecution(p); v.refresh()
+        v.wake(p.active!!,"Gemini")
+        v.command(1,"open WhatsApp")
+        v.command(1,"open phone")
+        assertEquals(listOf(Action.Open(whatsapp)),p.actions)
+        assertTrue(p.trace.indexOf("StopCapture") < p.trace.indexOf("dispatch"))
+    }
+
+    @Test fun confirmationIsSingleUseAndCanBeDenied() {
+        val p = Fake(); val v = VoiceExecution(p); v.refresh()
+        v.wakeWithCommand(p.active!!,"Google","call Ahmed")
+        assertEquals(1L to Action.Call("Ahmed"),p.request)
+        assertTrue(p.actions.isEmpty())
+        v.confirmation(1,false)
+        assertEquals(1L to Outcome.CANCELLED,p.results.single())
+        v.confirmation(1,true)
+        assertTrue(p.actions.isEmpty())
+        v.wakeWithCommand(p.active!!,"Google","call Ahmed")
+        v.confirmation(2,true)
+        v.confirmation(2,true)
+        assertEquals(listOf(Action.Call("Ahmed")),p.actions)
+    }
+
+    @Test fun changedDialerOrSelectionInvalidatesConfirmation() {
+        val p = Fake(); val v = VoiceExecution(p); v.refresh()
+        v.wakeWithCommand(p.active!!,"Google","call Ahmed")
+        p.profile = context(AppRef("phone.changed","Dialer"))
+        v.confirmation(1,true)
+        assertEquals(1L to Outcome.REJECTED,p.results.last())
+        v.wakeWithCommand(p.active!!,"Gemini","WhatsApp Ahmed message Hello")
+        p.profile = context(selected=null)
+        v.confirmation(2,true)
+        assertEquals(2L to Outcome.REJECTED,p.results.last())
+        assertTrue(p.actions.isEmpty())
+    }
+
+    @Test fun disconnectAndExpiredConfirmationNeverDispatch() {
+        val p = Fake(); val v = VoiceExecution(p); v.refresh()
+        val token = p.active!!
+        v.wakeWithCommand(token,"Google","call Ahmed")
+        p.state = VoiceExecution.Gates(false,true,true)
+        v.confirmation(1,true)
+        assertEquals(OneShotVoice.Phase.OFF,v.phase)
+        assertEquals(1L to Outcome.CANCELLED,p.results.last())
+        p.state = VoiceExecution.Gates(true,true,true)
+        v.refresh()
+        v.wakeWithCommand(token,"Google","open maps")
+        assertTrue(p.actions.isEmpty())
+        v.wakeWithCommand(p.active!!,"Google","call Ahmed")
+        p.time = OneShotVoice.EXECUTION_TIMEOUT_MS
+        v.confirmation(2,true)
+        assertEquals(2L to Outcome.CANCELLED,p.results.last())
+        assertTrue(p.actions.isEmpty())
+    }
+
+    @Test fun unsupportedSpeechAndFailedDispatchCloseSession() {
+        val p = Fake(); val v = VoiceExecution(p); v.refresh()
+        v.wakeWithCommand(p.active!!,"Google","unknown command")
+        assertEquals(1L to Outcome.REJECTED,p.results.last())
+        p.failure = true
+        v.wakeWithCommand(p.active!!,"Gemini","open maps")
+        assertEquals(2L to Outcome.FAILED,p.results.last())
+        assertEquals(OneShotVoice.Phase.WAITING_WAKE,v.phase)
+        assertTrue(p.actions.isEmpty())
+    }
+}
