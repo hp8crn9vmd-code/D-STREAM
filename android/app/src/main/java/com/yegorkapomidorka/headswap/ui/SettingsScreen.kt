@@ -589,6 +589,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val root = wlRoot ?: return
         val c = ctx
         val mode = WlModePrefs(c).mode
+        if (mode == WlMode.BOX) wlChoosing = true // require explicit replacement of retired mode
         val stage = CarLifeState.wlStage
         val car = CarProfile(c)
         val cw = CarWifi(c)
@@ -741,7 +742,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
 
     private fun wlCard(radius: Int = 20, fill: Int = R.color.surf): GradientDrawable = ctx.shape(ctx.clr(fill), radius)
 
-    private fun wlModeName(m: WlMode): Int = WL_MODES.first { it.mode == m }.title
+    private fun wlModeName(m: WlMode): Int = WL_MODES.firstOrNull { it.mode == m }?.title ?: R.string.wl_choose_title
 
     /** Выбор способа: четыре карточки, текущая подсвечена, внизу плашка про кабель. */
     private fun buildChoose(root: LinearLayout, current: WlMode) {
@@ -1370,7 +1371,6 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
             WlModeInfo(WlMode.P2P, R.string.wl_mode_p2p, R.string.wl_mode_p2p_sub, R.drawable.ic_car_wifi),
             WlModeInfo(WlMode.CAR_WIFI, R.string.wl_mode_cw, R.string.wl_mode_cw_sub, R.drawable.ic_wifi),
             WlModeInfo(WlMode.HOTSPOT, R.string.wl_mode_hotspot, R.string.wl_mode_hotspot_sub, R.drawable.ic_status_wifi),
-            WlModeInfo(WlMode.BOX, R.string.wl_mode_box, R.string.wl_mode_box_sub, R.drawable.ic_car_usb),
         )
         /** Группы выпадающего списка разрешений; WIDE_836 отдельной строкой нет (это WIDE_976 в passthrough). */
         val RES_STANDARD = listOf(VideoMode.R800, VideoMode.R1024, VideoMode.R720, VideoMode.R1080)
