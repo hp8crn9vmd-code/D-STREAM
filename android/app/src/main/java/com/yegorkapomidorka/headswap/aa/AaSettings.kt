@@ -242,11 +242,9 @@ class AaPrefs(ctx: Context) {
 object AaState {
     @Volatile var status: String = "не запущено"
     @Volatile var running: Boolean = false
-    @Volatile var cert: String = "-"
     val frames = AtomicLong(0)
     @Volatile var bytes: Long = 0
     @Volatile var codecConfigs: Long = 0
-    @Volatile var selftest: String = "-"
     @Volatile var bridgeSent: Long = 0
     @Volatile var bridgeDropped: Long = 0
     @Volatile var audioBytes: Long = 0
@@ -264,5 +262,5 @@ object AaState {
     }
 
     fun summary(): String =
-        "AA: $status\nAA cert: $cert  selftest: $selftest\nAA кадров: ${frames.get()} (config $codecConfigs, ${bytes / 1024} КиБ)\nМОСТ: в CarLife отправлено $bridgeSent, отброшено $bridgeDropped, звук ${audioBytes / 1024} КиБ"
+        "Display: $status\nDisplay frames: ${frames.get()} (config $codecConfigs, ${bytes / 1024} КиБ)\nМОСТ: в CarLife отправлено $bridgeSent, отброшено $bridgeDropped, звук ${audioBytes / 1024} КиБ"
 }
