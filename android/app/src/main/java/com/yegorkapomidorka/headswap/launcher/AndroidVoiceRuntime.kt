@@ -18,7 +18,7 @@ internal class AndroidVoiceRuntime(
     context: Context,
     private val host: Host,
     private val detector: Detector,
-) {
+) : CarVoiceLifecycle.Session {
     interface Detector {
         val model: VoiceWakeGate.Model
         // Hit timestamps must use elapsedRealtime; callback can originate on a worker.
@@ -172,7 +172,7 @@ internal class AndroidVoiceRuntime(
         }
     }
 
-    fun start() {
+    override fun start() {
         check(Looper.myLooper() == Looper.getMainLooper())
         if (closed || running) return
         running = true
@@ -181,12 +181,12 @@ internal class AndroidVoiceRuntime(
     }
 
     /** Host must call immediately on disconnect, permission revocation or loss of ownership. */
-    fun refresh() {
+    override fun refresh() {
         check(Looper.myLooper() == Looper.getMainLooper())
         if (!closed) execution.refresh()
     }
 
-    fun close() {
+    override fun close() {
         check(Looper.myLooper() == Looper.getMainLooper())
         if (closed) return
         closed = true
