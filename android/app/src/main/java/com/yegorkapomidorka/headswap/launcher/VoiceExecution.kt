@@ -11,6 +11,8 @@ class VoiceExecution(private val port: Port) {
     }
     enum class Outcome { SUBMITTED, UNSUPPORTED, REJECTED, CANCELLED, FAILED }
 
+    enum class Lookup { INITIAL, RECHECK }
+
     interface Port {
         fun gates(): Gates
         fun context(): VoiceCommandPolicy.Context
@@ -18,6 +20,9 @@ class VoiceExecution(private val port: Port) {
         fun lifecycle(effect: OneShotVoice.Effect)
         fun wakeDetector(generation: Long, enabled: Boolean)
         fun confirm(id: Long, action: VoiceCommandPolicy.Action)
+        fun requestContact(id: Long, name: String, lookup: Lookup): Boolean = false
+        fun confirmCall(id: Long, contact: VoiceContact.Target): Boolean = false
+        fun dispatchCall(contact: VoiceContact.Target, dialer: AppRef): Outcome = Outcome.UNSUPPORTED
         fun dispatch(action: VoiceCommandPolicy.Action): Outcome
         fun outcome(id: Long, result: Outcome)
     }
@@ -27,6 +32,8 @@ class VoiceExecution(private val port: Port) {
     private var generation = 0L
     private var activeWake: Long? = null
     private var pending: Pending? = null
+    private var lookup: Lookup? = null
+    private var confirmedContact: VoiceContact.Target? = null
     val phase get() = voice.phase
 
     fun refresh() {
@@ -61,12 +68,45 @@ class VoiceExecution(private val port: Port) {
     fun confirmation(id: Long, approved: Boolean) {
         refresh()
         val item = pending?.takeIf { it.id == id } ?: return
+        if (lookup != null) return
         pending = null
         if (!approved) {
             finish(id, Outcome.CANCELLED)
             return
         }
-        dispatch(item)
+        if (item.action is VoiceCommandPolicy.Action.Call) {
+            if (confirmedContact == null) { finish(id, Outcome.REJECTED); return }
+            pending = item
+            requestContact(item, Lookup.RECHECK)
+        } else dispatch(item)
+    }
+
+    private fun requestContact(item: Pending, stage: Lookup) {
+        val action = item.action as? VoiceCommandPolicy.Action.Call ?: return
+        lookup = stage
+        if (!runCatching { port.requestContact(item.id, action.contact, stage) }.getOrDefault(false))
+            finish(item.id, Outcome.UNSUPPORTED)
+    }
+
+    /** Worker result must return on the serial owner with the matching session and stage. */
+    fun contactResolved(id: Long, stage: Lookup, result: VoiceContact.Result) {
+        refresh()
+        val item = pending?.takeIf { it.id == id } ?: return
+        if (lookup != stage || voice.phase != OneShotVoice.Phase.EXECUTING) return
+        lookup = null
+        val found = (result as? VoiceContact.Result.Found)?.target
+        if (found == null || VoiceContact.numberKey(found.number) != found.number) {
+            finish(id, Outcome.REJECTED); return
+        }
+        if (stage == Lookup.INITIAL) {
+            confirmedContact = found
+            if (!runCatching { port.confirmCall(id, found) }.getOrDefault(false))
+                finish(id, Outcome.UNSUPPORTED)
+        } else {
+            if (confirmedContact != found) { finish(id, Outcome.REJECTED); return }
+            pending = null
+            dispatch(item)
+        }
     }
 
     private fun consume(effects: List<OneShotVoice.Effect>) {
@@ -85,7 +125,7 @@ class VoiceExecution(private val port: Port) {
                 }
                 is OneShotVoice.Effect.Execute -> prepare(effect)
                 is OneShotVoice.Effect.CancelExecution -> {
-                    if (pending?.id == effect.id) pending = null
+                    if (pending?.id == effect.id) { pending = null; lookup = null; confirmedContact = null }
                     port.lifecycle(effect)
                     port.outcome(effect.id, Outcome.CANCELLED)
                 }
@@ -108,6 +148,10 @@ class VoiceExecution(private val port: Port) {
         val item = Pending(effect.id, effect.command, ready.action, target(ready.action, context))
         if (ready.confirmationRequired) {
             pending = item
+            if (item.action is VoiceCommandPolicy.Action.Call) {
+                requestContact(item, Lookup.INITIAL)
+                return
+            }
             if (runCatching { port.confirm(item.id, item.action) }.isFailure) {
                 pending = null
                 finish(item.id, Outcome.FAILED)
@@ -127,7 +171,13 @@ class VoiceExecution(private val port: Port) {
         }
         refresh()
         if (voice.phase != OneShotVoice.Phase.EXECUTING || voice.sessionId != item.id) return
-        val outcome = runCatching { port.dispatch(item.action) }.getOrDefault(Outcome.FAILED)
+        val outcome = runCatching {
+            if (item.action is VoiceCommandPolicy.Action.Call) {
+                val contact = confirmedContact
+                val dialer = item.target
+                if (contact == null || dialer == null) Outcome.REJECTED else port.dispatchCall(contact, dialer)
+            } else port.dispatch(item.action)
+        }.getOrDefault(Outcome.FAILED)
         finish(item.id, outcome)
     }
 
@@ -145,6 +195,8 @@ class VoiceExecution(private val port: Port) {
 
     private fun finish(id: Long, outcome: Outcome) {
         pending = null
+        lookup = null
+        confirmedContact = null
         // Complete before publishing an outcome. No command can be reused.
         val next = voice.completed(id)
         if (next.isEmpty()) return
