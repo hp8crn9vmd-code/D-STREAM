@@ -42,3 +42,11 @@ Baseline: v1.0.0-lab (78db37f2cdbb9418f5a304d0d13d397cbfebeaf3). Preserve GPL-3.
 - Seven production consumers now depend on SharedMediaInput; existing numerical touch and media identifiers and diagnostic labels are preserved. Three new regression tests cover the shared identifiers.
 - Shared geometry and CarLife protocol files are preserved. Legacy metadata parsing and preferences remain in production and need further review; no complete retirement claim.
 - Stage 5 validation pending. No production release or main merge.
+
+## Stage 6 — preferences and metadata isolation
+
+- Stage 5 build and source jobs passed in CI run 47153996884.
+- Removed obsolete AA certificate selection, AA service-discovery vehicle make setting, legacy AA app catalog UI and its warning preference. Existing CarLife car profiles, geometry, audio, touch and recovery preferences remain intact.
+- Moved the legacy AAP metadata wire parser and maneuver mapping to test-only extensions, retaining shared media/navigation types, CarLife maneuver codes, glyph mapping and MetaRelay in production.
+- Legacy app catalog retained in test scope for historical regression coverage; not exposed as a production feature.
+- Stage 6 compilation and tests pending. Remaining: shared type names, old runtime state/UI diagnostics and references, and final APK audit. No main merge or publication.
