@@ -11,11 +11,10 @@ class OnboardingPathTest {
     private val none: (StepId) -> Boolean = { false }
 
     @Test
-    fun aaPathIsTheOldTenStepsAfterMode() {
-        assertEquals(Readiness.STEPS.map { it.id }, OnboardingPath.AA)
+    fun legacyAaModeUsesIndependentPath() {
         val q = OnboardingPath.queue(BridgeMode.ANDROID_AUTO, true, false, none)
-        assertEquals(listOf(StepId.MODE) + OnboardingPath.AA, q)
-        assertEquals(11, q.size)
+        assertEquals(listOf(StepId.MODE) + OnboardingPath.LAUNCHER, q)
+        assertEquals(10, q.size)
     }
 
     @Test
@@ -32,17 +31,16 @@ class OnboardingPathTest {
     }
 
     @Test
-    fun androidAutoPathHasNoLauncherSteps() {
+    fun legacyModeAlwaysIncludesIndependentActivation() {
         val q = OnboardingPath.queue(BridgeMode.ANDROID_AUTO, true, true, none)
-        assertFalse(StepId.DEVMODE in q)
-        assertFalse(StepId.ACTIVATE in q)
+        assertTrue(StepId.DEVMODE in q)
+        assertTrue(StepId.ACTIVATE in q)
     }
 
     @Test
-    fun noModeStepBelowAndroid13() {
-        // DESKTOP там недоступен, выбирать нечего: прежние десять шагов, «из 10»
+    fun omittedModeConfirmationNeverRestoresAaPath() {
         val q = OnboardingPath.queue(BridgeMode.ANDROID_AUTO, false, false, none)
-        assertEquals(OnboardingPath.AA, q)
+        assertEquals(OnboardingPath.LAUNCHER, q)
         assertFalse(StepId.MODE in q)
     }
 
@@ -79,7 +77,7 @@ class OnboardingPathTest {
     fun launcherStepsOpenFromDebugCommandEvenWithAaStored() {
         assertEquals(BridgeMode.DESKTOP, OnboardingPath.modeFor(BridgeMode.ANDROID_AUTO, StepId.DEVMODE))
         assertEquals(BridgeMode.DESKTOP, OnboardingPath.modeFor(BridgeMode.ANDROID_AUTO, StepId.ACTIVATE))
-        assertEquals(BridgeMode.ANDROID_AUTO, OnboardingPath.modeFor(BridgeMode.ANDROID_AUTO, StepId.MODE))
+        assertEquals(BridgeMode.DESKTOP, OnboardingPath.modeFor(BridgeMode.ANDROID_AUTO, StepId.MODE))
         assertEquals(BridgeMode.ANDROID_AUTO, OnboardingPath.modeFor(BridgeMode.ANDROID_AUTO, null))
         assertEquals(BridgeMode.DESKTOP, OnboardingPath.modeFor(BridgeMode.DESKTOP, StepId.AA_DEV))
         // и шаг не выпадает, когда он уже выполнен (режим разработчика включён на отладочном телефоне)
@@ -92,8 +90,9 @@ class OnboardingPathTest {
     fun progressCountsByPath() {
         val aa = OnboardingPath.full(BridgeMode.ANDROID_AUTO, true)
         val launcher = OnboardingPath.full(BridgeMode.DESKTOP, true)
-        assertEquals(1 to 11, OnboardingPath.progress(aa, StepId.MODE))
-        assertEquals(2 to 11, OnboardingPath.progress(aa, StepId.AA_DEV))
+        assertEquals(1 to 10, OnboardingPath.progress(aa, StepId.MODE))
+        assertFalse(StepId.AA_DEV in aa)
+        assertEquals(launcher, aa)
         assertEquals(1 to 10, OnboardingPath.progress(launcher, StepId.MODE))
         assertEquals(4 to 10, OnboardingPath.progress(launcher, StepId.ACTIVATE))
         assertEquals(10 to 10, OnboardingPath.progress(launcher, StepId.CAR))
