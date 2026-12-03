@@ -4,7 +4,7 @@
     <string name="dstream_gemini_other_active">Another voice service is active</string>
     <string name="dstream_gemini_not_observed">No active voice service observed</string>
     <string name="dstream_gemini_check_failed">Unable to verify assistant setup</string>
-    <string name="dstream_gemini_setup_explanation">Choose Gemini as your assistant and check its connected apps on your phone. This check does not prove that Gemini can receive D-STREAM commands or end its session automatically. Opening Gemini here is a manual setup action.</string>
+    <string name="dstream_gemini_setup_explanation">Set Google as the default digital assistant, select Gemini, then enable Hey Google and Voice Match in Gemini settings. Enable connected apps and lock-screen access if desired. Gemini listens and executes supported commands independently; D-STREAM does not start its own microphone listener. Automatic presentation on the car display still needs compatibility testing.</string>
     <string name="dstream_gemini_default_settings">Default apps</string>
     <string name="dstream_gemini_open">Open Gemini</string>
 </resources>
