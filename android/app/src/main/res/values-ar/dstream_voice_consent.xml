@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dstream_voice_enable">السماح بالتحكم الصوتي المحلي</string>
+    <string name="dstream_voice_disable">إلغاء الموافقة على التحكم الصوتي</string>
+    <string name="dstream_voice_consent_explanation">السماح باكتشاف اسم المناداة أثناء جلسة السيارة المصرح بها، ثم التقاط أمر واحد. يلزم توفر نموذج مناداة محلي متحقق منه وصلاحية الميكروفون. الموافقة وحدها لا تفعّل الاستماع.</string>
+</resources>
