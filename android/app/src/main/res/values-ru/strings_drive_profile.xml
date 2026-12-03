@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="drive_apps_title">Приложения на экране автомобиля</string>
+    <string name="drive_apps_intro">Выберите три установленных приложения. Карты, телефон и Gemini занимают фиксированные места. Выбор сохраняется на телефоне.</string>
+    <string name="drive_apps_maps">Google Карты</string>
+    <string name="drive_apps_phone">Телефон</string>
+    <string name="drive_apps_gemini">Gemini</string>
+    <string name="drive_apps_custom">Приложение %1$d</string>
+    <string name="drive_apps_choose">Выбрать установленное приложение</string>
+    <string name="drive_apps_missing">Недоступно на этом телефоне</string>
+    <string name="drive_apps_voice_pending">Настройка и совместимость голосового помощника ещё не проверены</string>
+    <string name="drive_apps_count">Доступно выбранных приложений: %1$d из 3</string>
+    <string name="drive_apps_done">Готово</string>
+    <string name="drive_apps_clear">Снять выбор</string>
+</resources>
